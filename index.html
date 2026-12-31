@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     🎉 HAPPY NEW YEAR 2027 — 3D ANIMATED GREETING WEBSITE
+     Made with love by Ashish Patel
+     ───────────────────────────────────────────────────────────────────────────
+     ✏️  WANT TO PERSONALIZE IT?  Scroll down to  "STEP 1: PERSONALIZE"  (top of <body>)
+     Everything else (design, 3D animations, music, fireworks) works automatically.
+
+     WHAT'S INSIDE
+       • 5 pages: Home (with YOUR name & photo) → 3 Shayari pages → Greeting Card,
+         plus a Celebration finale — all connected with smooth transitions
+       • Real 3D fireworks, stars, confetti, hearts & balloons (no libraries needed)
+       • 3D greeting card that opens when clicked (CSS 3D)
+       • Built-in celebration music (made with the Web Audio API) + optional MP3
+       • Works on mobile & desktop, even without internet (fonts fall back gracefully)
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#06020f" />
+<meta name="description" content="A 3D animated New Year greeting made with love." />
+<!-- Website title shown in the browser tab.
+     You can also change it below in the CONFIG block (STEP 6: CONFIG.title). -->
+<title>Happy New Year 2027 ❤️ A Surprise for You</title>
+
+<!-- Beautiful fonts (Google Fonts). If there is no internet, the site still works
+     using fallback fonts, so nothing breaks. -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<!-- Loaded without blocking: the page shows instantly with fallback fonts, then swaps
+     to the fancy fonts as soon as they arrive (and still works fully offline). -->
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Great+Vibes&family=Tiro+Devanagari+Hindi:ital@0;1&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Great+Vibes&family=Tiro+Devanagari+Hindi:ital@0;1&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet" /></noscript>
+
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   1. DESIGN TOKENS & RESET
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root{
+  --font-script:'Great Vibes','Brush Script MT','Snell Roundhand','Segoe Script',cursive;
+  --font-display:'Cinzel','Times New Roman',Georgia,serif;
+  --font-body:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --font-shayari:'Great Vibes','Tiro Devanagari Hindi','Noto Serif Devanagari','Nirmala UI','Mangal','Devanagari Sangam MN',serif;
+  --gold-1:#fff4c2;--gold-2:#ffd85a;--gold-3:#d9a21b;--gold-4:#8a5a00;
+  --cream:#fff8ea;--ink:#3b2a1a;--rose:#b0304a;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --pw:320px;   /* greeting-card page width  (set automatically by JavaScript) */
+  --ph:448px;   /* greeting-card page height (set automatically by JavaScript) */
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--font-body);color:#fff;min-height:100vh;min-height:100dvh;
+  background:
+    radial-gradient(1200px 700px at 82% 8%,rgba(120,40,160,.32),transparent 60%),
+    radial-gradient(900px 600px at 12% 88%,rgba(20,120,150,.22),transparent 60%),
+    linear-gradient(180deg,#06020f 0%,#140826 45%,#2a0d3f 100%);
+  overscroll-behavior:none;-webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{max-width:100%;display:block}
+::selection{background:rgba(255,215,120,.35)}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2. BACKGROUND LAYERS  (sky canvases, city skyline, vignette)
+   ═══════════════════════════════════════════════════════════════════════════ */
+#fxBack,#fxFront{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#fxBack{z-index:0}
+.skyline{position:fixed;left:0;right:0;bottom:0;width:100%;height:clamp(90px,18vh,220px);z-index:1;pointer-events:none}
+.vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(4,1,12,.72) 100%)}
+#fxFront{z-index:3}
+main{position:fixed;inset:0;z-index:4}
+.flash{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,240,200,.95),rgba(255,200,80,.45) 40%,transparent 72%)}
+.flash.go{animation:flash .75s ease-out both}
+@keyframes flash{0%{opacity:0}25%{opacity:.85}100%{opacity:0}}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   3. SCENES ("PAGES") & TRANSITIONS
+   ═══════════════════════════════════════════════════════════════════════════ */
+.scene{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:clamp(16px,4vw,48px);
+  padding-top:max(clamp(16px,4vw,48px),calc(env(safe-area-inset-top) + 10px));
+  padding-bottom:max(clamp(16px,4vw,48px),env(safe-area-inset-bottom));
+  opacity:0;visibility:hidden;pointer-events:none;
+}
+.scene.is-active{opacity:1;visibility:visible;pointer-events:auto}
+.scene.is-animating{animation:sceneIn 1s var(--ease-out) both}
+.scene.is-leaving{opacity:1;visibility:visible;pointer-events:none;animation:sceneOut .65s cubic-bezier(.5,0,.8,.4) both}
+@keyframes sceneIn{from{opacity:0;transform:scale(.94) translateY(26px);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes sceneOut{to{opacity:0;transform:scale(1.08);filter:blur(12px)}}
+
+.scene-label{font:500 clamp(11px,1.3vw,13px)/1.4 var(--font-body);letter-spacing:.32em;text-transform:uppercase;color:rgba(255,230,170,.85);text-shadow:0 0 16px rgba(255,200,100,.4)}
+.hint{font:300 clamp(12px,1.4vw,14px)/1.5 var(--font-body);color:rgba(255,255,255,.6);letter-spacing:.06em}
+@keyframes hintPulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes wordIn{from{opacity:0;transform:translateY(16px) scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes msgWordIn{from{opacity:0;transform:translateY(6px);filter:blur(4px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes yearIn{0%{opacity:0;transform:perspective(900px) rotateX(72deg) scale(.55)}60%{opacity:1;transform:perspective(900px) rotateX(-10deg) scale(1.06)}100%{opacity:1;transform:none}}
+@media (max-height:480px){.scene-label,.card-hint{display:none}}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   4. GOLDEN 3D TEXT
+   ═══════════════════════════════════════════════════════════════════════════ */
+.gwrap{position:relative;display:inline-block}
+.glow{display:inline-block;filter:drop-shadow(0 2px 0 rgba(122,77,0,.95)) drop-shadow(0 4px 0 rgba(90,56,0,.9)) drop-shadow(0 16px 34px rgba(255,196,60,.35))}
+.gold{
+  display:inline-block;color:transparent;
+  background-image:linear-gradient(180deg,#fff7d1 0%,#ffe48f 24%,#f1b52a 46%,#fff2b8 58%,#d9961c 80%,#fbe27e 100%);
+  -webkit-background-clip:text;background-clip:text;
+}
+/* moving light reflection on top of the gold text */
+.shine{
+  position:absolute;inset:0;pointer-events:none;color:transparent;user-select:none;
+  background-image:linear-gradient(115deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 60%);
+  background-size:250% 100%;background-repeat:no-repeat;
+  -webkit-background-clip:text;background-clip:text;
+  animation:shine 4.6s ease-in-out 2.4s infinite;
+}
+@keyframes shine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   5. PAGE 1 — WELCOME SCREEN
+   ═══════════════════════════════════════════════════════════════════════════ */
+.hero{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.4vh,14px);max-width:1100px}
+.hero::before{content:"";position:absolute;left:50%;top:42%;width:min(92vw,780px);aspect-ratio:1.6;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(255,200,90,.24),rgba(255,160,60,.07) 45%,transparent 70%);filter:blur(12px);pointer-events:none;z-index:-1}
+.hero-tilt{perspective:1000px}
+.hero-tilt-inner{transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));will-change:transform;display:flex;flex-direction:column;align-items:center}
+.hero-kicker{font:500 clamp(11px,1.4vw,14px)/1.4 var(--font-body);letter-spacing:.32em;text-transform:uppercase;color:rgba(255,230,170,.9);text-shadow:0 0 18px rgba(255,200,100,.55)}
+.hero-title{display:flex;flex-direction:column;align-items:center;line-height:1;gap:clamp(6px,1.6vh,18px);margin:clamp(4px,1vh,10px) 0}
+.script-line{font:400 clamp(44px,10vw,100px)/1.15 var(--font-script);white-space:nowrap;padding:0 .2em .1em}
+.script-line .w{display:inline-block;margin:0 .1em}
+.year{font:900 clamp(84px,21vw,196px)/1 var(--font-display);letter-spacing:.06em;padding:0 .08em}
+.hero-tagline{font:300 clamp(14px,1.8vw,19px)/1.55 var(--font-body);color:rgba(255,255,255,.8);max-width:540px}
+.hero .btn{margin-top:clamp(4px,1.4vh,14px)}
+
+/* entrance animation (runs every time the page appears) */
+.scene.is-entering .sender-photo{animation:popIn 1s var(--ease-out) .1s both}
+.scene.is-entering .sender-label{animation:fadeUp .8s var(--ease-out) .55s both}
+.scene.is-entering .sender-name{animation:wordIn 1s var(--ease-out) .75s both}
+.scene.is-entering .hero-kicker{animation:fadeUp .9s var(--ease-out) 1.2s both}
+.scene.is-entering .hero-script .w{animation:wordIn 1s var(--ease-out) both;animation-delay:calc(1.4s + var(--i)*.16s)}
+.scene.is-entering .hero .year-wrap{animation:yearIn 1.4s var(--ease-out) 2.1s both}
+.scene.is-entering .hero-tagline{animation:fadeUp .9s var(--ease-out) 2.8s both}
+.scene.is-entering .hero .btn{animation:fadeUp .9s var(--ease-out) 3.1s both}
+.scene.is-entering .hero .hint{animation:fadeIn 1s 3.9s both,hintPulse 2.6s 5s ease-in-out infinite}
+@keyframes popIn{from{opacity:0;transform:scale(.4) rotate(-14deg)}70%{transform:scale(1.08) rotate(2deg)}to{opacity:1;transform:none}}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   6. BUTTONS
+   ═══════════════════════════════════════════════════════════════════════════ */
+.btn{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  padding:16px 34px;border-radius:999px;border:2px solid transparent;overflow:hidden;
+  font:600 clamp(13px,1.5vw,15px)/1 var(--font-body);letter-spacing:.09em;text-transform:uppercase;
+  transition:transform .25s var(--ease-out),box-shadow .25s;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+}
+.btn svg{width:1.3em;height:1.3em;flex:none}
+.btn-primary{
+  color:#5a1a0a;background:linear-gradient(180deg,#fff4c8 0%,#ffd95c 38%,#e9ad2b 62%,#ffe08a 100%);border-color:#fff0b8;
+  text-shadow:0 1px 0 rgba(255,255,255,.6);
+  box-shadow:0 0 0 3px rgba(217,162,27,.45),0 0 28px rgba(255,200,80,.45),0 12px 30px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.75),inset 0 -3px 0 rgba(120,70,0,.35);
+}
+.btn-primary::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 0 rgba(255,215,120,.65);animation:ringPulse 2.2s ease-out infinite}
+.btn-primary::after{content:"";position:absolute;top:-40%;bottom:-40%;left:-30%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent);transform:skewX(-20deg);animation:btnShine 3.2s ease-in-out infinite}
+.btn:hover{transform:translateY(-2px) scale(1.03)}
+.btn-primary:hover{box-shadow:0 0 0 3px rgba(217,162,27,.6),0 0 48px rgba(255,210,100,.8),0 16px 36px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.75),inset 0 -3px 0 rgba(120,70,0,.35)}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:3px solid #fff2b8;outline-offset:3px}
+.btn-ghost{color:#ffe6a8;background:rgba(255,215,120,.08);border-color:rgba(255,215,120,.55);box-shadow:0 0 20px rgba(255,200,80,.15),inset 0 1px 0 rgba(255,255,255,.15);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.btn-ghost:hover{background:rgba(255,215,120,.16);box-shadow:0 0 30px rgba(255,200,80,.4)}
+@keyframes ringPulse{0%{box-shadow:0 0 0 0 rgba(255,215,120,.65)}70%,100%{box-shadow:0 0 0 16px rgba(255,215,120,0)}}
+@keyframes btnShine{0%,55%{left:-30%}100%{left:130%}}
+.scene-actions{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out),visibility 0s .7s}
+.scene-actions.show{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.back-btn{
+  position:absolute;top:max(16px,calc(env(safe-area-inset-top) + 10px));left:max(16px,env(safe-area-inset-left));
+  width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#ffd97a;cursor:pointer;
+  background:rgba(20,8,40,.55);border:1px solid rgba(255,215,120,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:background .2s,transform .2s;
+}
+.back-btn:hover{background:rgba(60,25,90,.7);transform:translateX(-2px)}
+.back-btn svg{width:22px;height:22px}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   7. PAGE 2 — 3D GREETING CARD
+   ═══════════════════════════════════════════════════════════════════════════ */
+.scene-card{gap:clamp(8px,1.6vh,16px)}
+/* label / hint / buttons are pinned to the edges so the card is always perfectly centred,
+   even when it grows to double size after opening */
+.scene-card .scene-label{position:absolute;top:max(16px,calc(env(safe-area-inset-top) + 8px));left:64px;right:64px}
+@media (max-width:480px){.scene-card .scene-label{font-size:10px;letter-spacing:.18em}}
+.card-hint{position:absolute;left:0;right:0;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 78px);transition:opacity .5s}
+.card-hint.hide{opacity:0 !important} /* !important pauses the pulsing animation while hidden */
+.scene-card .scene-actions{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom))}
+.scene.is-entering .scene-label{animation:fadeUp .8s var(--ease-out) .2s both}
+.scene.is-entering .card-stage{animation:cardIn 1.2s var(--ease-out) .35s both}
+.scene.is-entering .card-hint{animation:fadeIn 1s 1.3s both,hintPulse 2.4s 2.3s ease-in-out infinite}
+@keyframes cardIn{from{opacity:0;transform:translateY(40px) scale(.85)}to{opacity:1;transform:none}}
+.card-stage{perspective:1600px;flex:none}
+.card-tilt{transform-style:preserve-3d;will-change:transform}
+.card{
+  position:relative;width:var(--pw);height:var(--ph);transform-style:preserve-3d;cursor:pointer;outline:none;
+  transition:transform 1.7s cubic-bezier(.6,.05,.2,1);
+}
+.card:focus-visible{box-shadow:0 0 0 4px rgba(255,215,120,.8);border-radius:16px}
+.card.open{transform:translateX(calc(var(--pw) / 2));cursor:default}
+.cover{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:left center;transition:transform 1.7s cubic-bezier(.6,.05,.2,1);z-index:2}
+.card.open .cover{transform:rotateY(-180deg)}
+.cover-front,.cover-back{position:absolute;inset:0;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cover-back{transform:rotateY(180deg)}
+.page-right{position:absolute;inset:0;border-radius:14px;background:var(--cream);backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(-.5px);box-shadow:0 30px 60px rgba(0,0,0,.5)}
+
+/* Portrait phones: the card opens UPWARD instead of sideways so it fits the screen */
+body.card-vertical .card.open{transform:translateY(calc(var(--ph) * var(--open-shift, .5)))}
+body.card-vertical .page-right{height:calc(var(--ph) * var(--msg-h, 1))}   /* message page a little taller than the photo page */
+body.card-vertical .cover{transform-origin:center top}
+body.card-vertical .card.open .cover{transform:rotateX(180deg)}
+body.card-vertical .cover-back{transform:rotateX(180deg)}
+
+/* ---- Card cover (front) ---- */
+.cover-front{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--pw)*.025);padding:8%;
+  color:#ffe6b0;
+  background:radial-gradient(ellipse at 50% 28%,#c2273f 0%,#8f1328 48%,#5a0a17 100%);
+  box-shadow:0 30px 60px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,222,140,.6),inset 0 0 70px rgba(0,0,0,.45);
+}
+.cover-frame{position:absolute;inset:4.5%;border:1.5px solid rgba(255,222,140,.8);border-radius:9px;box-shadow:inset 0 0 0 4px rgba(255,222,140,.12);pointer-events:none}
+.corner{position:absolute;width:15%;color:rgba(255,222,140,.9);pointer-events:none}
+.corner.tl{top:5%;left:5%}
+.corner.tr{top:5%;right:5%;transform:scaleX(-1)}
+.corner.bl{bottom:5%;left:5%;transform:scaleY(-1)}
+.corner.br{bottom:5%;right:5%;transform:scale(-1,-1)}
+.cover-script{font:400 calc(var(--pw)*.122)/1.05 var(--font-script);white-space:nowrap}
+.cover-year{font:900 calc(var(--pw)*.135)/1 var(--font-display);letter-spacing:.14em;margin-top:calc(var(--pw)*-.01)}
+.seal{
+  width:calc(var(--pw)*.15);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;margin-top:calc(var(--pw)*.01);
+  background:radial-gradient(circle at 35% 30%,#ffe9a8,#e0a21a 55%,#9a6a08 100%);
+  box-shadow:0 5px 14px rgba(0,0,0,.45),inset 0 2px 3px rgba(255,255,255,.55),inset 0 -3px 5px rgba(90,50,0,.55);
+}
+.seal svg{width:52%;height:52%;fill:#8a1227;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
+.cover-for{font:400 calc(var(--pw)*.095)/1.2 var(--font-script);color:#ffe6b0;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.cover-shine{position:absolute;top:-20%;left:-60%;width:38%;height:140%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.2),transparent);transform:skewX(-18deg);animation:coverShine 5.5s ease-in-out infinite;pointer-events:none}
+@keyframes coverShine{0%,55%{left:-60%}100%{left:150%}}
+
+/* ---- Card inside-left (back of the cover): the photo ---- */
+.cover-back,.page-right{background-color:var(--cream)}
+.paper-noise{position:absolute;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.cover-back{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--pw)*.035);padding:8%;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.photo-frame{
+  position:relative;flex:1;min-height:0;width:100%;padding:7px;border-radius:12px;
+  background:linear-gradient(135deg,#ffe9a8,#d4a017 38%,#fff1c0 60%,#b8860b);
+  box-shadow:0 10px 24px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.7);
+}
+.photo-frame img{width:100%;height:100%;object-fit:cover;border-radius:8px;opacity:0;transition:opacity .6s}
+.photo-frame.has-photo img{opacity:1}
+.photo-fallback{position:absolute;inset:7px;border-radius:8px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 30%,#5a2a73 0%,#2a1145 55%,#150825 100%);transition:opacity .6s}
+.photo-fallback::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,220,140,.9) 1px,transparent 1.5px),radial-gradient(circle,rgba(255,255,255,.7) 1px,transparent 1.5px);background-size:46px 46px,70px 70px;background-position:0 0,20px 30px;animation:starDrift 30s linear infinite;opacity:.7}
+@keyframes starDrift{to{background-position:46px 46px,90px 100px}}
+.photo-frame.has-photo .photo-fallback{opacity:0}
+.monogram{position:relative;font:400 calc(var(--pw)*.32)/1 var(--font-script)}
+.monogram svg{width:calc(var(--pw)*.24);height:calc(var(--pw)*.24);fill:url(#heartGrad);filter:drop-shadow(0 6px 14px rgba(230,57,70,.5))}
+.photo-name{font:400 calc(var(--pw)*.11)/1.1 var(--font-script);color:#9a6a08;position:relative}
+
+/* ---- Card inside-right: the message ---- */
+.page-right{display:flex;flex-direction:column;padding:6% 7.5%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.msg{display:flex;flex-direction:column;min-height:100%}
+.ornament{width:34%;color:#c08a2a;margin:0 auto calc(var(--ph)*.02)}
+.msg-dear{font:400 calc(var(--pw)*.095)/1.15 var(--font-script);color:var(--rose);margin-bottom:calc(var(--ph)*.025)}
+.msg-body{flex:1;font:300 clamp(11.5px,calc(var(--pw)*.045),15.5px)/1.5 var(--font-body);color:var(--ink);text-align:left}
+/* very small phones: a little more room for the message */
+@media (max-height:700px) and (max-width:700px){.ornament{display:none}.msg-dear{margin-bottom:4px}.signature{padding-top:7px;padding-bottom:2px}}
+.msg-body .w{display:inline-block}
+.signature{margin-top:auto;text-align:left}
+/* inside the card the signature always stays visible at the bottom, even if the message is long */
+.page-right .signature{position:sticky;bottom:0;padding:calc(var(--ph)*.04) 0 calc(var(--ph)*.015);background:linear-gradient(180deg,rgba(255,248,234,0) 0,var(--cream) 12px)}
+.sig-line1{font:italic 300 clamp(11px,calc(var(--pw)*.045),14.5px)/1.4 var(--font-body);color:#6b5a3e}
+.sig-line2{display:flex;align-items:center;flex-wrap:wrap;gap:.35em;margin-top:.15em;color:var(--rose)}
+.sig-by{font:500 clamp(10px,calc(var(--pw)*.04),12.5px)/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:#8a7350}
+.sig-name{font:400 calc(var(--pw)*.09)/1.15 var(--font-script);color:var(--rose)}
+.sig-heart{width:clamp(14px,calc(var(--pw)*.06),20px);height:auto;fill:#e63946;filter:drop-shadow(0 2px 6px rgba(230,57,70,.5));animation:heartbeat 1.6s ease-in-out infinite}
+@keyframes heartbeat{0%,100%{transform:scale(1)}20%{transform:scale(1.2)}35%{transform:scale(1)}50%{transform:scale(1.15)}}
+
+/* message appears word-by-word after the card opens */
+.card.open .msg-dear{animation:fadeUp .9s var(--ease-out) .9s both}
+.card.open .msg-body .w{animation:msgWordIn .7s var(--ease-out) both;animation-delay:calc(var(--wd,1.1s) + var(--i)*.03s)}
+.card.open .signature{animation:fadeUp 1s var(--ease-out) var(--sig-delay,3s) both}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   8. PAGE 3 — CELEBRATION
+   ═══════════════════════════════════════════════════════════════════════════ */
+.celebrate{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.8vh,18px);max-width:860px;width:100%}
+.celebrate::before{content:"";position:absolute;left:50%;top:30%;width:min(95vw,820px);aspect-ratio:1.5;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(255,120,160,.2),rgba(255,200,90,.1) 45%,transparent 70%);filter:blur(14px);pointer-events:none;z-index:-1}
+.celebrate-kicker{font:500 clamp(11px,1.4vw,14px)/1.4 var(--font-body);letter-spacing:.32em;text-transform:uppercase;color:rgba(255,200,220,.9);text-shadow:0 0 18px rgba(255,120,160,.5)}
+.celebrate-title{display:flex;flex-direction:column;align-items:center;line-height:1;gap:clamp(4px,1.2vh,14px);margin:clamp(2px,.8vh,8px) 0}
+.celebrate-script{font-size:clamp(40px,9vw,92px)}
+.celebrate-year{font-size:clamp(70px,16vw,170px)}
+.celebrate-msg{font:300 clamp(14px,1.9vw,19px)/1.7 var(--font-body);color:rgba(255,255,255,.88);max-width:660px}
+.celebrate-msg .w{display:inline-block}
+.celebrate .signature{text-align:center;padding-top:0;margin-top:0;display:flex;flex-direction:column;align-items:center;gap:.1em}
+.celebrate .sig-line1{color:rgba(255,255,255,.72);font-size:clamp(12px,1.6vw,15px)}
+.celebrate .sig-line2{justify-content:center}
+.celebrate .sig-by{color:rgba(255,225,160,.75)}
+.celebrate .sig-name{font-size:clamp(24px,4vw,40px);color:#ffd98a;text-shadow:0 0 22px rgba(255,200,100,.45)}
+.celebrate .sig-heart{width:clamp(16px,2.4vw,26px)}
+.scene.is-entering .celebrate-kicker{animation:fadeUp .8s var(--ease-out) .3s both}
+.scene.is-entering .celebrate-script .w{animation:wordIn 1s var(--ease-out) both;animation-delay:calc(.5s + var(--i)*.14s)}
+.scene.is-entering .celebrate-year-wrap{animation:yearIn 1.4s var(--ease-out) 1.05s both}
+.scene.is-entering .celebrate-msg .w{animation:msgWordIn .7s var(--ease-out) both;animation-delay:calc(1.6s + var(--i)*.03s)}
+.scene.is-entering .celebrate .signature{animation:fadeUp 1s var(--ease-out) var(--sig-delay,4s) both}
+.scene.is-entering .celebrate .scene-actions{animation:fadeUp .9s var(--ease-out) calc(var(--sig-delay,4s) + .4s) both}
+.scene.is-entering .celebrate .hint{animation:fadeIn 1s calc(var(--sig-delay,4s) + 1.2s) both,hintPulse 2.6s calc(var(--sig-delay,4s) + 2.2s) ease-in-out infinite}
+.wish-toast{
+  position:absolute;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 62px);transform:translate(-50%,-24px);opacity:0;pointer-events:none;
+  padding:14px 30px;border-radius:999px;color:#ffe6a8;font:400 clamp(18px,2.6vw,28px)/1.3 var(--font-script);
+  background:rgba(20,8,40,.72);border:1px solid rgba(255,215,120,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 10px 40px rgba(255,180,80,.25);transition:opacity .6s,transform .6s var(--ease-out);white-space:nowrap;
+}
+.wish-toast.show{opacity:1;transform:translate(-50%,0)}
+.scene-celebration.wishing .celebrate-kicker{visibility:hidden}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   9. HOME PAGE — SENDER (your photo + your name in big letters)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.sender{display:flex;flex-direction:column;align-items:center;gap:clamp(4px,.7vh,7px);margin-bottom:clamp(4px,1.2vh,12px)}
+.sender-photo{position:relative;width:clamp(80px,12vw,120px);aspect-ratio:1;border-radius:50%;padding:4px;background:linear-gradient(145deg,#fff4c2,#d9a21b 45%,#8a5a00 70%,#ffd85a);box-shadow:0 0 34px rgba(255,200,80,.5),0 12px 30px rgba(0,0,0,.45)}
+.sender-photo::before{content:"";position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 68%,rgba(255,216,90,.95) 86%,#fff4c2 94%,transparent);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));animation:spin 4.5s linear infinite;pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sender-photo img,.sender-fallback{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);border-radius:50%;object-fit:cover}
+.sender-photo img{opacity:0;transition:opacity .8s}
+.sender-photo.has-photo img{opacity:1}
+.sender-fallback{display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#6a2d86,#2a1145 60%,#150825);font:400 clamp(44px,7vw,74px)/1 var(--font-script);color:#ffd85a;text-shadow:0 0 20px rgba(255,200,80,.5);transition:opacity .8s}
+.sender-photo.has-photo .sender-fallback{opacity:0}
+.sender-label{font:500 clamp(10px,1.1vw,12px)/1 var(--font-body);letter-spacing:.36em;text-transform:uppercase;color:rgba(255,225,160,.85);text-shadow:0 0 14px rgba(255,200,100,.5)}
+.sender-text{font:400 clamp(28px,5vw,54px)/1.15 var(--font-script);white-space:nowrap;padding:0 .2em .06em}
+@media (max-height:700px){.sender-photo{width:72px}.sender-text{font-size:clamp(26px,5vw,34px)}}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   10. SHAYARI PAGES — photo background, glass panel, floating hearts, progress dots
+   ═══════════════════════════════════════════════════════════════════════════ */
+.page-photo{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.page-photo img{width:100%;height:150%;object-fit:cover;opacity:0;transition:opacity 1.2s ease;animation:kenburns 24s ease-in-out infinite alternate;filter:saturate(1.05) brightness(.8)}
+.scene.has-photo .page-photo img{opacity:1}
+@keyframes kenburns{from{transform:scale(1.02)}to{transform:scale(1.16)}}
+.page-shade{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,2,15,.82) 0%,rgba(6,2,15,.32) 35%,rgba(6,2,15,.42) 65%,rgba(6,2,15,.9) 100%),radial-gradient(ellipse at 50% 50%,transparent 20%,rgba(6,2,15,.55) 100%)}
+.scene:not(.has-photo) .page-shade{display:none}
+.hero,.shayari-wrap{position:relative;z-index:1}
+.shayari-wrap{display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2.2vh,22px);max-width:760px;width:100%}
+.shayari-kicker{font:500 clamp(11px,1.4vw,14px)/1.4 var(--font-body);letter-spacing:.34em;text-transform:uppercase;color:#ffe1a0;text-shadow:0 0 18px rgba(255,200,100,.6)}
+.glass{position:relative;width:min(100%,660px);padding:clamp(22px,4.5vw,46px) clamp(18px,5vw,60px);border-radius:24px;border:1px solid rgba(255,215,120,.42);background:rgba(10,5,24,.46);box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.scene:not(.has-photo) .glass{background:rgba(10,5,24,.62)}
+.gcorner{position:absolute;width:32px;height:32px;color:rgba(255,222,140,.85);pointer-events:none}
+.gcorner.tl{top:10px;left:10px}
+.gcorner.tr{top:10px;right:10px;transform:scaleX(-1)}
+.gcorner.bl{bottom:10px;left:10px;transform:scaleY(-1)}
+.gcorner.br{bottom:10px;right:10px;transform:scale(-1,-1)}
+.shayari-lines{display:flex;flex-direction:column;gap:clamp(2px,.6vh,6px)}
+.shayari-lines .line{font:400 clamp(21px,3.2vw,38px)/1.75 var(--font-shayari);color:#fff3d6;text-shadow:0 2px 18px rgba(0,0,0,.65),0 0 34px rgba(255,200,100,.28)}
+.shayari-note{font:italic 300 clamp(13px,1.7vw,17px)/1.65 var(--font-body);color:rgba(255,255,255,.9);max-width:580px;text-shadow:0 1px 12px rgba(0,0,0,.85)}
+.floaters{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.floaters i{position:absolute;bottom:-40px;display:block;width:18px;color:#ff6b81;opacity:0;animation:floatUp 12s linear infinite}
+.floaters svg{width:100%;height:auto;fill:currentColor;filter:drop-shadow(0 0 8px rgba(255,80,110,.7))}
+.floaters i:nth-child(1){left:6%;width:14px;animation-delay:0s}
+.floaters i:nth-child(2){left:20%;width:22px;color:#ffd166;animation-delay:4s;animation-duration:14s}
+.floaters i:nth-child(3){left:35%;width:16px;animation-delay:8s}
+.floaters i:nth-child(4){left:56%;width:24px;animation-delay:2s;animation-duration:15s}
+.floaters i:nth-child(5){left:71%;width:14px;color:#ffd166;animation-delay:6s}
+.floaters i:nth-child(6){left:84%;width:20px;animation-delay:9s;animation-duration:13s}
+.floaters i:nth-child(7){left:93%;width:12px;animation-delay:11s}
+@keyframes floatUp{0%{transform:translateY(0) rotate(-10deg);opacity:0}10%{opacity:.85}85%{opacity:.7}100%{transform:translateY(-110vh) rotate(12deg);opacity:0}}
+.progress{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 28px);left:50%;transform:translateX(-50%);display:flex;gap:9px;z-index:2}
+.progress i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25);border:1px solid rgba(255,215,120,.45)}
+.progress i.done{background:#ffd85a;box-shadow:0 0 10px rgba(255,200,80,.8)}
+.progress i.now{background:#fff4c2;transform:scale(1.35);box-shadow:0 0 12px rgba(255,200,80,.95)}
+/* entrance animation (runs every time the page appears) */
+.scene.is-entering .shayari-kicker{animation:fadeUp .8s var(--ease-out) .2s both}
+.scene.is-entering .glass{animation:glassIn 1.1s var(--ease-out) .25s both}
+.scene.is-entering .shayari-lines .line{animation:msgWordIn 1s var(--ease-out) both;animation-delay:calc(.55s + var(--i)*.5s)}
+.scene.is-entering .shayari-note{animation:fadeUp 1s var(--ease-out) var(--note-delay,2.8s) both}
+.scene.is-entering .scene-shayari .scene-actions{animation:fadeUp .9s var(--ease-out) calc(var(--note-delay,2.8s) + .5s) both}
+.scene.is-entering .progress{animation:fadeIn 1s .8s both}
+@keyframes glassIn{from{opacity:0;transform:translateY(30px) scale(.96)}to{opacity:1;transform:none}}
+.scene-shayari .scene-actions{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));z-index:2}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   11. MUSIC ON/OFF BUTTON
+   ═══════════════════════════════════════════════════════════════════════════ */
+.music-btn{
+  position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:30;
+  display:inline-flex;align-items:center;gap:9px;padding:10px 14px;border-radius:999px;cursor:pointer;
+  color:#ffd97a;background:rgba(20,8,40,.55);border:1px solid rgba(255,215,120,.4);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font:500 12px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;transition:background .2s,transform .2s;
+}
+.music-btn:hover{background:rgba(60,25,90,.7);transform:scale(1.04)}
+.music-btn svg{width:18px;height:18px}
+.music-btn .ic-off{display:none}
+.music-btn:not(.on) .ic-on{display:none}
+.music-btn:not(.on) .ic-off{display:block}
+.eq{display:inline-flex;align-items:flex-end;gap:2px;height:12px}
+.eq i{display:block;width:3px;height:100%;border-radius:2px;background:currentColor;transform-origin:bottom;transform:scaleY(.2);opacity:.35;transition:opacity .3s}
+.music-btn.on .eq i{opacity:1;animation:eq 1s ease-in-out infinite}
+.music-btn.on .eq i:nth-child(2){animation-delay:.2s}
+.music-btn.on .eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+@media (max-width:520px){.music-btn .music-label{display:none}.music-btn{padding:11px}}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   12. ACCESSIBILITY — respect "reduce motion" system setting
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+noscript{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#06020f;padding:24px;text-align:center;font:300 18px/1.6 var(--font-body)}
+</style>
+</head>
+<body>
+
+<!-- ── Background layers: fireworks sky (behind the city) and confetti/hearts/balloons (in front) ── -->
+<canvas id="fxBack" aria-hidden="true"></canvas>
+<svg class="skyline" id="skyline" viewBox="0 0 1440 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+<div class="vignette" aria-hidden="true"></div>
+<canvas id="fxFront" aria-hidden="true"></canvas>
+
+<!-- ── Reusable icons ── -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="heartGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a90"/><stop offset="1" stop-color="#d81b3a"/></linearGradient>
+  </defs>
+  <symbol id="orn" viewBox="0 0 60 60">
+    <path d="M4 56C4 28 28 4 56 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M13 56C13 35 35 13 56 13" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity=".6"/>
+    <circle cx="9" cy="47" r="2.4" fill="currentColor"/><circle cx="47" cy="9" r="2.4" fill="currentColor"/>
+    <path d="M30 4q4.5-7 9 0q-4.5 7-9 0z" fill="currentColor"/><path d="M4 30q7-4.5 0-9q-7 4.5 0 9z" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-arrow-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-gift" viewBox="0 0 24 24"><path d="M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9c-2.6 0-5.5-1-5.5-3.4C6.5 3.4 10 3 12 9zm0 0c2.6 0 5.5-1 5.5-3.4C17.5 3.4 14 3 12 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-sparkle" viewBox="0 0 24 24"><path d="M12 2l2 6.5L20.5 10 14 12l-2 6.5L10 12 3.5 10 10 8.5zM19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" fill="currentColor"/></symbol>
+  <symbol id="ic-replay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-music" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7" fill="currentColor"/><circle cx="17.5" cy="16" r="2.7" fill="currentColor"/></symbol>
+  <symbol id="ic-music-off" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.7" fill="currentColor"/><circle cx="17.5" cy="16" r="2.7" fill="currentColor"/><path d="M3 3l18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="ic-heart" viewBox="0 0 32 32"><path d="M16 28.5C7 22 3 17 3 11.5 3 6.5 8 4 11.5 6 13.5 7 15 9 16 10.5 17 9 18.5 7 20.5 6 24 4 29 6.5 29 11.5 29 17 25 22 16 28.5Z"/></symbol>
+</svg>
+
+<!-- ── Music ON / OFF button (always visible, top-right corner) ── -->
+<button class="music-btn" id="musicBtn" type="button" aria-pressed="false" aria-label="Music is off. Click to turn music on">
+  <svg class="ic-on" aria-hidden="true"><use href="#ic-music"/></svg>
+  <svg class="ic-off" aria-hidden="true"><use href="#ic-music-off"/></svg>
+  <span class="music-label">Music</span>
+  <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+</button>
+
+<main>
+  <!-- ══════════════════════════ PAGE 1 · WELCOME ══════════════════════════ -->
+  <section class="scene scene-welcome is-active" id="scene-welcome" aria-label="Welcome">
+    <!-- optional background photo for the home page (STEP 9: homeBackgroundPhoto) -->
+    <div class="page-photo"><img alt="" /></div>
+    <div class="page-shade"></div>
+    <div class="hero">
+      <div class="hero-tilt">
+        <div class="hero-tilt-inner" id="heroTilt">
+          <!-- 🧑 YOUR PHOTO + YOUR NAME on the home page (STEP 1 & STEP 2 in the CONFIG block) -->
+          <div class="sender">
+            <div class="sender-photo" id="senderPhoto">
+              <span class="sender-fallback" id="senderFallback">A</span>
+              <img id="senderImg" alt="" />
+            </div>
+            <p class="sender-label">Send By</p>
+            <p class="sender-name"><span class="gwrap"><span class="glow"><span class="gold sender-text" data-sender>Ashish Patel</span></span><span class="shine sender-text" data-sender aria-hidden="true">Ashish Patel</span></span></p>
+          </div>
+          <p class="hero-kicker">A special surprise for you</p>
+          <h1 class="hero-title">
+            <span class="gwrap">
+              <span class="glow"><span class="script-line hero-script" id="heroScript"></span></span>
+              <span class="script-line shine" id="heroScriptShine" aria-hidden="true"></span>
+            </span>
+            <span class="gwrap year-wrap">
+              <span class="glow"><span class="year gold" data-year>2027</span></span>
+              <span class="year shine" data-year aria-hidden="true">2027</span>
+            </span>
+          </h1>
+          <p class="hero-tagline" id="heroTagline"></p>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="openSurpriseBtn" type="button" data-go="shayari-1">
+        <span>Open Your Surprise</span>
+        <svg aria-hidden="true"><use href="#ic-gift"/></svg>
+      </button>
+      <p class="hint">Tap anywhere to light up the sky</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════ PAGE 2 · GREETING CARD ══════════════════════════ -->
+  <section class="scene scene-card" id="scene-card" aria-label="Your greeting card">
+    <button class="back-btn" type="button" data-go="shayari-3" aria-label="Back"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+    <div class="progress" id="cardProgress" aria-hidden="true"></div>
+    <p class="scene-label">A card made just for you</p>
+
+    <div class="card-stage">
+      <div class="card-tilt" id="cardTilt">
+        <div class="card" id="card" tabindex="0" role="button" aria-expanded="false" aria-label="Open your greeting card">
+          <!-- Inside-right page: the message -->
+          <div class="page-right">
+            <div class="msg">
+              <svg class="ornament" viewBox="0 0 120 24" aria-hidden="true"><path d="M2 12h34M84 12h34" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M60 3l3.2 6.4L70 12l-6.8 2.6L60 21l-3.2-6.4L50 12l6.8-2.6z" fill="currentColor"/><circle cx="42" cy="12" r="1.8" fill="currentColor"/><circle cx="78" cy="12" r="1.8" fill="currentColor"/></svg>
+              <p class="msg-dear">Dear <span data-name>Friend</span>,</p>
+              <p class="msg-body" id="cardMsg"></p>
+              <div class="signature">
+                <p class="sig-line1">With Love &amp; Best Wishes,</p>
+                <p class="sig-line2"><span class="sig-by">Send By:</span> <span class="sig-name" data-sender>Ashish Patel</span>
+                  <svg class="sig-heart" viewBox="0 0 32 32" aria-label="love"><use href="#ic-heart"/></svg>
+                </p>
+              </div>
+            </div>
+            <div class="paper-noise"></div>
+          </div>
+
+          <!-- The cover: front (outside) + back (inside-left = photo page) -->
+          <div class="cover">
+            <div class="cover-front">
+              <div class="cover-frame"></div>
+              <svg class="corner tl" aria-hidden="true"><use href="#orn"/></svg>
+              <svg class="corner tr" aria-hidden="true"><use href="#orn"/></svg>
+              <svg class="corner bl" aria-hidden="true"><use href="#orn"/></svg>
+              <svg class="corner br" aria-hidden="true"><use href="#orn"/></svg>
+              <span class="gwrap">
+                <span class="glow"><span class="cover-script gold">Happy New Year</span></span>
+                <span class="cover-script shine" aria-hidden="true">Happy New Year</span>
+              </span>
+              <span class="gwrap">
+                <span class="glow"><span class="cover-year gold" data-year>2027</span></span>
+                <span class="cover-year shine" data-year aria-hidden="true">2027</span>
+              </span>
+              <div class="seal"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#ic-heart"/></svg></div>
+              <p class="cover-for">For <span data-name>Friend</span></p>
+              <div class="cover-shine"></div>
+            </div>
+            <div class="cover-back">
+              <div class="paper-noise"></div>
+              <!-- 📸 FRIEND'S PHOTO appears here (see STEP 2 in the CONFIG block below) -->
+              <div class="photo-frame" id="photoFrame">
+                <img id="friendPhoto" alt="My dear friend" />
+                <div class="photo-fallback" id="photoFallback"><span class="monogram" id="monogram">M</span></div>
+              </div>
+              <p class="photo-name" data-name>Friend</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="card-hint" id="cardHint">Tap the card to open it</p>
+    <div class="scene-actions" id="cardActions">
+      <button class="btn btn-primary" id="celebrateBtn" type="button" data-go="celebration">
+        <span>Let's Celebrate</span>
+        <svg aria-hidden="true"><use href="#ic-sparkle"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════ PAGE 3 · CELEBRATION ══════════════════════════ -->
+  <section class="scene scene-celebration" id="scene-celebration" aria-label="Celebration">
+    <button class="back-btn" type="button" data-go="card" aria-label="Back to the card"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+    <div class="celebrate">
+      <p class="celebrate-kicker">The wait is over</p>
+      <h2 class="celebrate-title">
+        <span class="gwrap">
+          <span class="glow"><span class="script-line celebrate-script" id="celebrateScript"></span></span>
+          <span class="script-line celebrate-script shine" id="celebrateScriptShine" aria-hidden="true"></span>
+        </span>
+        <span class="gwrap celebrate-year-wrap">
+          <span class="glow"><span class="year celebrate-year gold" data-year>2027</span></span>
+          <span class="year celebrate-year shine" data-year aria-hidden="true">2027</span>
+        </span>
+      </h2>
+      <p class="celebrate-msg" id="celebrateMsg"></p>
+      <div class="signature">
+        <p class="sig-line1">With Love &amp; Best Wishes,</p>
+        <p class="sig-line2"><span class="sig-by">Send By:</span> <span class="sig-name" data-sender>Ashish Patel</span>
+          <svg class="sig-heart" viewBox="0 0 32 32" aria-label="love"><use href="#ic-heart"/></svg>
+        </p>
+      </div>
+      <div class="scene-actions show" id="celebrateActions">
+        <button class="btn btn-primary" id="wishBtn" type="button">
+          <span>Make a Wish</span>
+          <svg aria-hidden="true"><use href="#ic-sparkle"/></svg>
+        </button>
+        <button class="btn btn-ghost" id="replayBtn" type="button">
+          <svg aria-hidden="true"><use href="#ic-replay"/></svg>
+          <span>Replay the Surprise</span>
+        </button>
+      </div>
+      <p class="hint">Tap anywhere to light up the sky</p>
+    </div>
+    <div class="wish-toast" id="wishToast" role="status" aria-live="polite"></div>
+  </section>
+</main>
+
+<div class="flash" id="flash" aria-hidden="true"></div>
+<noscript>This New Year surprise needs JavaScript to show its 3D animations. Please enable JavaScript and refresh the page. Happy New Year 2027!</noscript>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   ✏️ PERSONALIZE YOUR GREETING — EDIT ONLY THIS BLOCK (STEPS 1 to 9) ✏️
+   ───────────────────────────────────────────────────────────────────────────
+   Change the values between the quotes. That's all! Nothing else needs editing.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const CONFIG = {
+
+  // ✍️ STEP 1 — 👉 YOUR NAME (you are the sender) 👈
+  //    Write YOUR name here. It is shown in BIG golden letters on the home page
+  //    and in the signature ("Send By: ...") on the card and the celebration page.
+  senderName: "Ashish Patel",
+
+  // 📸 STEP 2 — 👉 YOUR PHOTO (the sender's photo, shown on the home page) 👈
+  //    Put your photo file in the SAME folder as this index.html file and write
+  //    its name here exactly (uppercase/lowercase matters). Example:
+  //        senderPhoto: "my-photo.jpg"
+  //    If the photo is not found, a golden monogram of your initial is shown instead.
+  senderPhoto: "1.jpeg",
+
+  // 👋 STEP 3 — YOUR FRIEND'S NAME (shown on the card and in the messages)
+  friendName: "My Dear Friend (Ruchi Patel)",
+
+  // 📸 STEP 4 — YOUR FRIEND'S PHOTO (shown inside the greeting card)
+  //    Example:  photo: "priya.jpg"  —  if it is not found, a starry monogram is shown.
+  photo: "photo2.jpeg",
+
+  // 🌷 STEP 5 — SHAYARI PAGES (pages 2, 3 and 4 — one block { ... } per page)
+  //    Each page shows a small title, a shayari, a short note and a background photo.
+  //    • photo   : background photo file for that page (put it in the same folder).
+  //    • shayari : write it in Hindi or English. Start every line on a new line and
+  //               keep the ` ` marks (backticks) at the start and the end.
+  //    • note    : a short message under the shayari. {year} becomes the year.
+  //    Tip: you can add or remove pages. The greeting card always comes right
+  //         after the last shayari page.
+  shayariPages: [
+    {
+      title: "Naya Saal",
+      photo: "photo-1.jpg",
+      shayari: `साल बदलते रहेंगे, कैलेंडर भी नए आएंगे,
+पर यार पुराने ही रहेंगे, 
+जो हर मोड़ पर साथ निभाएंगे।`,
+      note: "A new year is like a blank book, and you hold the pen. May every page of {year} be filled with happiness.",
+    },
+    {
+      title: "Dosti",
+      photo: "photo-2.jpg",
+      shayari: `ना किसी से कम हैं, ना किसी से डरती हैं,
+नए साल की धमाकेदार शुरुआत हम अपनी बेस्टी के साथ करती हैं!
+हैप्पी न्यू ईयर 2027!`,
+      note: "Some bonds don't need words — ours is one of them. Thank you for being my person and my forever friend.",
+    },
+    {
+      title: "Naye Sapne",
+      photo: "photo-3.jpg",
+      shayari: `कैलेंडर की तारीखें बदलेंगी, पर इरादे हमारे और भी फौलादी होंगे,
+नए साल में हर बड़े सपने की जीत में हम दोनों बराबर के भागी होंगे!
+हैप्पी न्यू ईयर 2027!`,
+      note: "Leave last year's worries behind. Dream bigger, smile wider — {year} is yours to shine.",
+    },
+  ],
+  // If a shayari page's photo is missing, this photo is used as the background instead.
+  // Leave it "" to show the animated night sky on pages without a photo.
+  shayariFallbackPhoto: "photo3.jpeg",
+
+  // 🎵 STEP 6 — BACKGROUND MUSIC
+  //    Option A (easiest): leave it empty ("") to use the built-in celebration melody.
+  //    Option B: put your own MP3 in the same folder and write its name here.
+  //    Example:  musicFile: "my-song.mp3"
+ musicFile: "rahulsapkal-thoda-muskura-do-emotional-romantic-hindi-song-595791.mp3",
+
+  // 💬 STEP 7 — YOUR NEW YEAR MESSAGE (shown inside the greeting card)
+  //    Tip: {name} becomes your friend's name and {year} becomes the year.
+  cardMessage: "Happy New Year 2027, my dear best friend! ❤️✨ May your life always be filled with happiness, love, and success.May all your dreams come true and your beautiful smile never fade. Thank you for being such a special part of my life.Stay blessed, keep smiling, and our friendship stay forever! 💖🌸",
+
+  // 💬 STEP 8 — FRIENDSHIP MESSAGE (shown on the final celebration page)
+  celebrationMessage: "To the friend who makes every year brighter — thank you for being you. May {year} fill your life with laughter, love, and unforgettable moments. Cheers to our friendship and to all the adventures waiting for us!",
+
+  // ✨ STEP 9 — WEBSITE TITLE & OTHER TEXT
+  title: "Happy New Year 2027 ❤️ A Surprise for You",   // browser tab title
+  year: 2027,                                           // the year to celebrate
+  welcomeHeading: "Happy New Year",                     // big script text on the home page
+  welcomeTagline: "A little surprise, wrapped with love, just for you.",
+  homeBackgroundPhoto: "photo1.jpeg",                              // optional: photo behind the home page ("" = night sky)
+  celebrationHeading: "Welcome",                        // script text on the celebration page
+  wishText: "Your wish is on its way to {year}",        // shown after "Make a Wish"
+};
+/* ═════════════ END OF THE EDITING AREA ═══════════ END OF THE EDITING AREA ═══════════
+   Everything below runs the website. You don't need to change anything, but feel free
+   to explore — each section is explained with comments.                            */
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SMALL HELPERS
+   ═══════════════════════════════════════════════════════════════════════════ */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const rnd = Math.random;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const IS_TOUCH = matchMedia('(hover: none)').matches;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const escapeHTML = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fill = (text) => String(text).replaceAll('{name}', CONFIG.friendName).replaceAll('{year}', CONFIG.year);
+/** Splits text into animated word spans (each word gets its own delay: --i) */
+const wordSpans = (text) => fill(text).trim().split(/\s+/).map((w, i) => `<span class="w" style="--i:${i}">${escapeHTML(w)}</span>`).join(' ');
+
+
+/** Tries a list of photo files one by one — the first one that exists is used. */
+function loadPhoto(img, sources, onFound) {
+  const list = sources.filter(Boolean); let i = 0;
+  const tryNext = () => {
+    if (i >= list.length) return;
+    const src = list[i++], probe = new Image();
+    probe.onload = () => { img.src = src; onFound(); };
+    probe.onerror = tryNext; probe.src = src;
+  };
+  tryNext();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   BUILD THE SHAYARI PAGES from CONFIG.shayariPages (pages 2, 3, 4 …)
+   ═══════════════════════════════════════════════════════════════════════════ */
+const SHAYARI = CONFIG.shayariPages.map((page, index) => ({ id: `shayari-${index + 1}`, page, index }));
+(function buildShayariScenes() {
+  const main = $('main'), cardScene = $('#scene-card');
+  const corners = ['tl', 'tr', 'bl', 'br'].map((c) => `<svg class="gcorner ${c}" aria-hidden="true"><use href="#orn"/></svg>`).join('');
+  const hearts = '<i><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#ic-heart"/></svg></i>'.repeat(7);
+  SHAYARI.forEach(({ id, page, index }) => {
+    const prev = index === 0 ? 'welcome' : SHAYARI[index - 1].id;
+    const next = index === SHAYARI.length - 1 ? 'card' : SHAYARI[index + 1].id;
+    const lines = fill(page.shayari).split('\n').map((l) => l.trim()).filter(Boolean);
+    const sec = document.createElement('section');
+    sec.className = 'scene scene-shayari'; sec.id = `scene-${id}`;
+    sec.setAttribute('aria-label', `Shayari ${index + 1}`);
+    sec.style.setProperty('--note-delay', `${(0.55 + lines.length * 0.5 + 0.6).toFixed(2)}s`);
+    sec.innerHTML = `
+      <div class="page-photo"><img alt="2.png" /></div>
+      <div class="page-shade"></div>
+      <div class="floaters" aria-hidden="true">${hearts}</div>
+      <button class="back-btn" type="button" data-go="${prev}" aria-label="Go back"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+      <div class="progress" aria-hidden="true"></div>
+      <div class="shayari-wrap">
+        <p class="shayari-kicker">${escapeHTML(fill(page.title))}</p>
+        <div class="glass">${corners}
+          <div class="shayari-lines">${lines.map((l, n) => `<p class="line" style="--i:${n}">${escapeHTML(l)}</p>`).join('')}</div>
+        </div>
+        <p class="shayari-note">${escapeHTML(fill(page.note))}</p>
+      </div>
+      <div class="scene-actions scene-shayari-actions show">
+        <button class="btn btn-primary" type="button" data-go="${next}">
+          <span>${index === SHAYARI.length - 1 ? 'Open Your Card' : 'Next'}</span>
+          <svg aria-hidden="true"><use href="#ic-arrow-right"/></svg>
+        </button>
+      </div>`;
+    main.insertBefore(sec, cardScene);
+  });
+  $('#scene-card .back-btn').dataset.go = SHAYARI[SHAYARI.length - 1].id;   // card's back arrow → last shayari page
+})();
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   APPLY THE PERSONAL SETTINGS (name, photo, texts, title) TO THE PAGE
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function applyConfig() {
+  document.title = CONFIG.title;
+  $$('[data-name]').forEach((el) => { el.textContent = CONFIG.friendName; });
+  $$('[data-sender]').forEach((el) => { el.textContent = CONFIG.senderName; });
+  $$('[data-year]').forEach((el) => { el.textContent = CONFIG.year; });
+  $('#heroTagline').textContent = CONFIG.welcomeTagline;
+
+  // Big script headings: gold words + a matching "shine" overlay
+  for (const [id, shineId, text] of [['heroScript', 'heroScriptShine', CONFIG.welcomeHeading],
+                                     ['celebrateScript', 'celebrateScriptShine', CONFIG.celebrationHeading]]) {
+    const words = escapeHTML(text).trim().split(/\s+/);
+    $(`#${id}`).innerHTML = words.map((w, i) => `<span class="w gold" style="--i:${i}">${w}</span>`).join('');
+    $(`#${shineId}`).innerHTML = words.map((w) => `<span class="w">${w}</span>`).join('');
+  }
+
+  // Messages: word-by-word reveal; the signature appears right after the last word
+  for (const [id, text] of [['cardMsg', CONFIG.cardMessage], ['celebrateMsg', CONFIG.celebrationMessage]]) {
+    const el = $(`#${id}`);
+    el.innerHTML = wordSpans(text);
+    const count = el.querySelectorAll('.w').length;
+    const base = id === 'cardMsg' ? 1.1 : 1.6;
+    el.style.setProperty('--sig-delay', `${(base + count * 0.03 + 0.35).toFixed(2)}s`);
+  }
+  // the signature delay lives on the parent elements that own the animation
+  const cardSig = $('#cardMsg').style.getPropertyValue('--sig-delay');
+  $('#cardMsg').closest('.msg').style.setProperty('--sig-delay', cardSig);
+  const celSig = $('#celebrateMsg').style.getPropertyValue('--sig-delay');
+  $('.scene-celebration').style.setProperty('--sig-delay', celSig);
+
+  // 📸 Friend's photo — loads from CONFIG.photo; falls back to a monogram if missing
+  const photo = $('#friendPhoto'), frame = $('#photoFrame'), mono = $('#monogram');
+  photo.alt = `Photo of ${CONFIG.friendName}`;
+  loadPhoto(photo, [CONFIG.photo], () => frame.classList.add('has-photo'));
+  // Monogram: first letter of the name, or a heart for a generic name like "My Dear Friend"
+  const firstWord = CONFIG.friendName.trim().split(/\s+/)[0] || '';
+  if (/^(my|dear|friend)$/i.test(firstWord)) mono.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><use href="#ic-heart"/></svg>';
+  else mono.textContent = firstWord.charAt(0).toUpperCase();
+
+  // 📸 Sender's photo (home page) — or a golden monogram of the initial if missing
+  const senderImg = $('#senderImg');
+  senderImg.alt = `Photo of ${CONFIG.senderName}`;
+  $('#senderFallback').textContent = (CONFIG.senderName.trim().charAt(0) || '?').toUpperCase();
+  loadPhoto(senderImg, [CONFIG.senderPhoto], () => $('#senderPhoto').classList.add('has-photo'));
+
+  // 🖼️ Background photos: optional on the home page, one per shayari page (with a fallback)
+  const homeScene = $('#scene-welcome');
+  loadPhoto(homeScene.querySelector('.page-photo img'), [CONFIG.homeBackgroundPhoto], () => homeScene.classList.add('has-photo'));
+  for (const { id, page } of SHAYARI) {
+    const sec = $(`#scene-${id}`);
+    loadPhoto(sec.querySelector('.page-photo img'), [page.photo, CONFIG.shayariFallbackPhoto], () => {
+      sec.classList.add('has-photo');
+      if (current === id) FX.setMode('shayari');   // photo arrived while this page is open → hide fireworks behind it
+    });
+  }
+
+  // • Progress dots: page 1 = home … last page = greeting card
+  const total = SHAYARI.length + 2;
+  const dots = (pos) => Array.from({ length: total }, (_, i) => `<i class="${i < pos ? 'done' : i === pos ? 'now' : ''}"></i>`).join('');
+  SHAYARI.forEach(({ id }, i) => { $(`#scene-${id} .progress`).innerHTML = dots(i + 1); });
+  $('#cardProgress').innerHTML = dots(total - 1);
+})();
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CITY SKYLINE SILHOUETTE (drawn once, with tiny glowing windows)
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function buildSkyline() {
+  const svg = $('#skyline'), NS = 'http://www.w3.org/2000/svg', H = 240;
+  let seed = 11; const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  let d = `M0 ${H}`, x = 0; const windows = [];
+  while (x < 1440) {
+    const w = 36 + rand() * 100, h = 55 + rand() * 150, top = H - h;
+    d += ` V${top.toFixed(0)} H${(x + w).toFixed(0)}`;
+    const cols = Math.floor((w - 14) / 16), rows = Math.floor((h - 14) / 20);
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) if (rand() < 0.36) windows.push([x + 8 + c * 16, top + 9 + r * 20]);
+    x += w;
+  }
+  d += ` V${H} Z`;
+  const path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); path.setAttribute('fill', '#0a0516'); svg.appendChild(path);
+  const g = document.createElementNS(NS, 'g'); g.setAttribute('fill', '#ffcf6e'); g.setAttribute('opacity', '.75');
+  for (const [wx, wy] of windows) {
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', wx.toFixed(0)); r.setAttribute('y', wy.toFixed(0)); r.setAttribute('width', 5); r.setAttribute('height', 7); r.setAttribute('rx', 1);
+    g.appendChild(r);
+  }
+  svg.appendChild(g);
+})();
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   🎵 MUSIC ENGINE (Web Audio API)
+   The built-in melody is generated live in the browser: bells, soft pads, bass,
+   a gentle beat and a reverb "hall". You can replace it with an MP3 (STEP 3).
+   ═══════════════════════════════════════════════════════════════════════════ */
+const Music = (() => {
+  const BPM = 112, BEAT = 60 / BPM, STEP = BEAT / 2;            // 8th notes
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // Chord progression (C major): C – G – Am – F – C – G – F – G  (MIDI notes)
+  const CHORDS = [[60,64,67],[59,62,67],[57,60,64],[57,60,65],[60,64,67],[59,62,67],[57,60,65],[59,62,67]];
+  const BASS = [48, 43, 45, 41, 48, 43, 41, 43];
+  // A simple, joyful original melody: [step-in-bar (0-7), MIDI note, length-in-steps]
+  const MELODY = [
+    [[0,72,.5],[1,76,.5],[2,79,.5],[3,76,.5],[4,84,1],[6,79,2]],
+    [[0,74,.5],[1,79,.5],[2,83,.5],[3,79,.5],[4,86,1],[6,83,2]],
+    [[0,76,.5],[1,79,.5],[2,81,.5],[3,79,.5],[4,84,1],[6,81,2]],
+    [[0,81,.5],[1,79,.5],[2,77,.5],[3,76,.5],[4,74,3]],
+    [[0,76,.5],[1,79,.5],[2,84,.5],[3,79,.5],[4,88,1],[6,84,2]],
+    [[0,86,.5],[1,83,.5],[2,79,.5],[3,83,.5],[4,86,4]],
+    [[0,84,.5],[1,81,.5],[2,77,.5],[3,81,.5],[4,84,1],[6,81,2]],
+    [[0,83,.5],[1,79,.5],[2,74,.5],[3,79,.5],[4,83,.5],[5,86,.5],[6,88,2]],
+  ];
+
+  let ctx, master, musicBus, sfxBus, revSend, noise, bellWave;
+  let on = false, timer = null, stepIndex = 0, nextTime = 0, audioEl = null, fileFailed = false, wasOn = false;
+
+  function init() {
+    if (ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC();
+    master = ctx.createGain(); master.connect(ctx.destination);
+    musicBus = ctx.createGain(); musicBus.gain.value = 0.9; musicBus.connect(master);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
+    // Reverb: a short "hall" made from fading white noise
+    const conv = ctx.createConvolver(), len = ctx.sampleRate * 2.4, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (rnd() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    conv.buffer = ir;
+    revSend = ctx.createGain(); revSend.gain.value = 0.4; revSend.connect(conv); conv.connect(master);
+    // White noise buffer (used for shakers, whooshes and firework sounds)
+    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = rnd() * 2 - 1;
+    // A soft "bell" tone made of a few sine harmonics
+    bellWave = ctx.createPeriodicWave(new Float32Array([0, 0, 0, 0, 0, 0]), new Float32Array([0, 1, 0.42, 0.18, 0.07, 0.03]));
+  }
+
+  /* ---- instruments ---- */
+  function bell(m, t, dur, vel = 1, dest = musicBus) {
+    const o = ctx.createOscillator(); o.setPeriodicWave(bellWave); o.frequency.value = mtof(m);
+    const g = ctx.createGain(), end = t + 0.3 + dur * 0.8;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2 * vel, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, end);
+    o.connect(g); g.connect(dest); g.connect(revSend); o.start(t); o.stop(end + 0.05);
+  }
+  function pad(chord, t, dur) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.06, t + 0.6);
+    g.gain.setValueAtTime(0.06, t + dur - 0.5); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.4);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+    lp.connect(g); g.connect(musicBus); g.connect(revSend);
+    for (const m of chord) for (const det of [-6, 6]) {
+      const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = mtof(m); o.detune.value = det;
+      o.connect(lp); o.start(t); o.stop(t + dur + 0.5);
+    }
+  }
+  function bass(m, t, dur) {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = mtof(m);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function kick(t, v = 1) {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.45 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + 0.3);
+  }
+  function shaker(t, v = 1) {
+    const s = ctx.createBufferSource(); s.buffer = noise;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.045 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    s.connect(hp); hp.connect(g); g.connect(musicBus); s.start(t, rnd() * 1.5); s.stop(t + 0.1);
+  }
+  function noiseSweep(t, { type = 'bandpass', from = 400, to = 2000, dur = 0.5, vol = 0.1, q = 1 }) {
+    const s = ctx.createBufferSource(); s.buffer = noise;
+    const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.1);
+    s.connect(f); f.connect(g); g.connect(sfxBus); g.connect(revSend); s.start(t, rnd() * 1.2); s.stop(t + dur + 0.15);
+  }
+
+  /* ---- sequencer: schedules the music a little ahead of time ---- */
+  function scheduleStep(i, t) {
+    const bar = Math.floor(i / 8) % 8, sub = i % 8, chord = CHORDS[bar];
+    if (sub === 0) { pad(chord, t, BEAT * 4); bass(BASS[bar], t, BEAT * 1.8); kick(t, 1); }
+    if (sub === 4) { bass(BASS[bar], t, BEAT * 1.5); kick(t, 0.7); }
+    if (sub % 2 === 1) shaker(t, sub === 7 ? 1.4 : 0.8);
+    for (const [s, m, d] of MELODY[bar]) if (s === sub) bell(m, t, d * STEP, 1);
+    if (sub % 2 === 0) bell(chord[(sub / 2) % 3] + 12, t, STEP * 0.8, 0.22);          // quiet high arpeggio
+    if ((sub === 2 || sub === 6) && rnd() < 0.3) bell(chord[(rnd() * 3) | 0] + 24, t + rnd() * 0.1, 0.2, 0.16); // sparkles
+  }
+  function startSynth() {
+    if (timer) return;
+    musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setValueAtTime(0.9, ctx.currentTime);
+    stepIndex = 0; nextTime = ctx.currentTime + 0.1;
+    timer = setInterval(() => { while (nextTime < ctx.currentTime + 0.35) { scheduleStep(stepIndex, nextTime); stepIndex++; nextTime += STEP; } }, 90);
+  }
+  function stopSynth() { if (timer) { clearInterval(timer); timer = null; } }
+
+  /* ---- optional MP3 file (STEP 3) with graceful fallback to the built-in melody ---- */
+  function startFile() {
+    if (!CONFIG.musicFile || fileFailed) return;
+    if (!audioEl) {
+      audioEl = new Audio(); audioEl.loop = true; audioEl.preload = 'auto'; audioEl.src = CONFIG.musicFile;
+      audioEl.addEventListener('error', () => { fileFailed = true; audioEl = null; });
+      audioEl.addEventListener('playing', () => { if (on) { musicBus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4); setTimeout(stopSynth, 1500); } });
+    }
+    audioEl.volume = 0.85;
+    audioEl.play().catch(() => { fileFailed = true; audioEl = null; });
+  }
+
+  /* ---- public controls ---- */
+  function turnOn() {
+    init(); if (ctx.state === 'suspended') ctx.resume();
+    on = true;
+    master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(1, ctx.currentTime, 0.05);
+    if (audioEl && !fileFailed) audioEl.play().catch(() => {});
+    else { startFile(); }
+    updateButton();
+  }
+  function turnOff() {
+    on = false;
+    master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08); stopSynth(); if (audioEl) audioEl.pause();
+    updateButton();
+  }
+  const start = () => { if (!on) turnOn(); };
+  const toggle = () => { if (on) turnOff(); else turnOn(); };
+  function updateButton() {
+    const b = $('#musicBtn');
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? 'Music is on. Click to turn music off' : 'Music is off. Click to turn music on');
+  }
+  function pause() { if (!on) return; wasOn = true; if (ctx) ctx.suspend(); if (audioEl) audioEl.pause(); }
+  function resume() { if (!wasOn) return; wasOn = false; if (ctx) ctx.resume(); if (audioEl && !fileFailed) audioEl.play().catch(() => {}); }
+
+  const ready = () => ctx && on;
+  return {
+    start, toggle, pause, resume,
+    sfxLaunch: () => { if (!ready()) return; noiseSweep(ctx.currentTime, { from: 500, to: 2200, dur: 0.55, vol: 0.06 }); },
+    sfxBoom: (v = 1) => {
+      if (!ready()) return; const t = ctx.currentTime; v = clamp(v, 0.4, 1);
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.35);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.4 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      o.connect(g); g.connect(sfxBus); g.connect(revSend); o.start(t); o.stop(t + 0.5);
+      noiseSweep(t, { type: 'lowpass', from: 1400, to: 300, dur: 0.4, vol: 0.28 * v });
+    },
+    sfxCrackle: () => { if (!ready()) return; const t = ctx.currentTime; for (let i = 0; i < 5; i++) noiseSweep(t + rnd() * 0.35, { type: 'highpass', from: 3500, to: 3000, dur: 0.03, vol: 0.05 }); },
+    sfxSparkle: () => { if (!ready()) return; const t = ctx.currentTime; [84, 88, 91, 96].forEach((m, i) => bell(m, t + i * 0.07, 0.3, 0.55, sfxBus)); noiseSweep(t, { type: 'highpass', from: 8000, to: 9000, dur: 0.6, vol: 0.03 }); },
+    sfxWhoosh: () => { if (!ready()) return; noiseSweep(ctx.currentTime, { from: 300, to: 2800, dur: 0.55, vol: 0.1 }); },
+  };
+})();
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ✨ 3D PARTICLE ENGINE — fireworks, stars, confetti, hearts, balloons
+   Everything lives in a real 3D space (x, y, depth z) and is projected onto the
+   screen with perspective, so objects look smaller when far away and the whole
+   sky gently moves in 3D when you move the mouse (parallax).
+   ═══════════════════════════════════════════════════════════════════════════ */
+const FX = (() => {
+  const back = $('#fxBack'), front = $('#fxFront');
+  const b = back.getContext('2d'), f = front.getContext('2d');
+  const FOCAL = 1100;                                   // camera focal length
+  const HUES = Array.from({ length: 360 }, (_, h) => `hsl(${h} 100% 66%)`);
+
+  /* ---- pre-drawn glowing sprites (fast to draw, look soft) ---- */
+  const cnv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const glow = (hue, sat = 100) => {
+    const c = cnv(64, 64), g = c.getContext('2d'), grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, `hsla(${hue},${sat}%,96%,1)`); grd.addColorStop(0.22, `hsla(${hue},${sat}%,64%,.9)`); grd.addColorStop(1, `hsla(${hue},${sat}%,60%,0)`);
+    g.fillStyle = grd; g.fillRect(0, 0, 64, 64); return c;
+  };
+  const SPR = Array.from({ length: 36 }, (_, i) => glow(i * 10));
+  const WHITE = glow(0, 0), GOLD = glow(46);
+  const CROSS = (() => { const c = cnv(64, 64), g = c.getContext('2d'); g.translate(32, 32);
+    for (const a of [0, Math.PI / 2]) { g.save(); g.rotate(a); const lg = g.createLinearGradient(-30, 0, 30, 0);
+      lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,1)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = lg; g.fillRect(-30, -0.9, 60, 1.8); g.restore(); }
+    g.drawImage(WHITE, -18, -18, 36, 36); return c; })();
+  const HEARTS = [['#ffd1dc', '#ff4d6d', '#b3123a'], ['#ffe0a3', '#ffb703', '#c77800'], ['#ffd6f5', '#f72585', '#a5105a'], ['#d8d0ff', '#b388ff', '#6a3fc9']]
+    .map(([l, m, d]) => { const c = cnv(128, 128), g = c.getContext('2d'); g.translate(64, 62);
+      const path = () => { g.beginPath(); g.moveTo(0, 36); g.bezierCurveTo(-40, 8, -48, -28, -26, -40); g.bezierCurveTo(-10, -48, 0, -32, 0, -24);
+        g.bezierCurveTo(0, -32, 10, -48, 26, -40); g.bezierCurveTo(48, -28, 40, 8, 0, 36); g.closePath(); };
+      path(); const grd = g.createRadialGradient(-10, -20, 2, 0, 0, 56); grd.addColorStop(0, l); grd.addColorStop(0.5, m); grd.addColorStop(1, d);
+      g.fillStyle = grd; g.shadowColor = m; g.shadowBlur = 26; g.fill(); g.shadowBlur = 0; g.fill();
+      g.beginPath(); g.ellipse(-16, -24, 7, 11, -0.6, 0, 6.283); g.fillStyle = 'rgba(255,255,255,.75)'; g.fill(); return c; });
+  const BALLOONS = [['#ff5d73', '#ffc2cb', '#b3123a'], ['#ffd166', '#fff0b8', '#c77800'], ['#4dd0e1', '#c8f6fb', '#1b8a98'], ['#b388ff', '#e6dcff', '#6a3fc9'], ['#ff8fab', '#ffd6e2', '#c2446d'], ['#7ce8a4', '#dcffe8', '#2f9d5c']]
+    .map(([base, hi, dark]) => { const c = cnv(128, 176), g = c.getContext('2d'); g.translate(64, 76);
+      g.beginPath(); g.moveTo(0, 62); g.bezierCurveTo(-40, 55, -54, 20, -50, -6); g.bezierCurveTo(-46, -50, -22, -72, 0, -72);
+      g.bezierCurveTo(22, -72, 46, -50, 50, -6); g.bezierCurveTo(54, 20, 40, 55, 0, 62); g.closePath();
+      const grd = g.createRadialGradient(-16, -30, 4, 0, 0, 80); grd.addColorStop(0, hi); grd.addColorStop(0.45, base); grd.addColorStop(1, dark);
+      g.fillStyle = grd; g.fill();
+      g.beginPath(); g.moveTo(-7, 62); g.lineTo(7, 62); g.lineTo(0, 72); g.closePath(); g.fillStyle = dark; g.fill();
+      g.beginPath(); g.ellipse(-20, -34, 9, 16, -0.5, 0, 6.283); g.fillStyle = 'rgba(255,255,255,.6)'; g.fill(); return c; });
+  const CONF = [['#ffd166', '#c99a1a'], ['#ef476f', '#b3204a'], ['#06d6a0', '#04a377'], ['#118ab2', '#0b6a8a'], ['#8338ec', '#5e24b8'], ['#ff8fab', '#d15c84'], ['#ffffff', '#cfcfcf'], ['#ffe066', '#d1b520']];
+  const PALS = [[45, 40, 50, 55], [-1, 50, 45], [330, 345, 350, 320], [175, 185, 160], [270, 280, 300], [130, 145, 110], [15, 30, 45], 'rainbow'];
+
+  /* ---- state ---- */
+  const sparks = [], rockets = [], confetti = [], hearts = [], balloons = [];
+  let stars = [], dust = [];
+  let W = 0, H = 0, cx = 0, cy = 0, dpr = 1, t = 0, last = 0, quality = 1, frameMs = 16, qTimer = 0;
+  let camX = 0, camY = 0, tgtX = 0, tgtY = 0, movedAt = -1e9;
+  const acc = { fw: 0, heart: 0, balloon: 0, rain: 0 };
+  const BUDGET = { sparks: IS_TOUCH ? 1500 : 3200, confetti: IS_TOUCH ? 260 : 520 };
+  /* What each page shows in the sky: rates = how many per second */
+  const MODES = {
+    welcome:     { fw: 0.7,  size: 1,    far: false, balloons: 0.18, maxBalloons: 3, hearts: 0,   maxHearts: 0,  rain: 0 },
+    card:        { fw: 0.3,  size: 0.6,  far: true,  balloons: 0,    maxBalloons: 0, hearts: 0,   maxHearts: 0,  rain: 0 },
+    shayari:     { fw: 0,    size: 0.6,  far: true,  balloons: 0,    maxBalloons: 0, hearts: 0,   maxHearts: 0,  rain: 0 },
+    celebration: { fw: 1.5,  size: 1.15, far: false, balloons: 0.45, maxBalloons: 7, hearts: 1.0, maxHearts: 16, rain: 0.4 },
+  };
+  let mode = MODES.welcome;
+  const onFrame = [];
+  const A = { x: 0, y: 0, k: 1 }, B = { x: 0, y: 0, k: 1 };
+
+  function resize() {
+    W = innerWidth; H = innerHeight; cx = W / 2; cy = H / 2;
+    dpr = Math.min(devicePixelRatio || 1, IS_TOUCH ? 1.75 : 2);
+    for (const c of [back, front]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    const n = REDUCED ? 0.45 : 1;
+    stars = Array.from({ length: Math.round((IS_TOUCH ? 110 : 220) * n) }, () => ({ x: rnd(), y: rnd() * 0.85, d: 0.25 + rnd() * 0.75, r: 0.7 + rnd() * 1.4, p: rnd() * 6.28, s: 0.6 + rnd() * 1.8, big: rnd() < 0.14 }));
+    dust = Array.from({ length: Math.round((IS_TOUCH ? 36 : 80) * n) }, () => ({ x: rnd() * W, y: rnd() * H, vy: 6 + rnd() * 14, r: 1.2 + rnd() * 2.4, p: rnd() * 6.28, s: 0.5 + rnd(), g: rnd() < 0.75 }));
+  }
+
+  /* ---- 3D → 2D projection. World units = pixels at "normal" depth (z = FOCAL) ---- */
+  function proj(x, y, z, out) {
+    const k = FOCAL / z;
+    out.x = cx + (x - camX * 70) * k; out.y = cy - (y - camY * 50) * k; out.k = k; return out;
+  }
+  const screenToWorld = (sx, sy, z) => ({ x: (sx - cx) * z / FOCAL, y: -(sy - cy) * z / FOCAL });
+  const pickPal = () => { const p = PALS[(rnd() * PALS.length) | 0]; return p === 'rainbow' ? () => (rnd() * 360) | 0 : () => p[(rnd() * p.length) | 0]; };
+  const pickKind = () => { const r = rnd(); return r < 0.38 ? 'peony' : r < 0.52 ? 'ring' : r < 0.66 ? 'willow' : r < 0.76 ? 'crackle' : r < 0.9 ? 'double' : 'heart'; };
+  const hueOf = (h) => h < 0 ? -1 : h;
+
+  /* ---- fireworks ---- */
+  /** Adds one glowing particle to the sky (and keeps the total within the performance budget). */
+  function spark(o) {
+    sparks.push({ vz: 0, drag: 1.3, grav: 180, tw: rnd() * 6.28, crackle: false, ...o, max: o.life });
+    if (sparks.length > BUDGET.sparks) sparks.splice(0, sparks.length - BUDGET.sparks);
+  }
+
+  /** Fires a rocket from the bottom of the screen that explodes at the given screen position. */
+  function launch(sx, sy, opts = {}) {
+    const z = opts.z ?? FOCAL * (0.85 + rnd() * 0.5);
+    const target = screenToWorld(sx, sy, z), start = screenToWorld(sx, H + 30, z);
+    const vy = Math.sqrt(2 * 1000 * (target.y - start.y)) * 1.03;   // just enough speed to reach the target
+    rockets.push({ x: start.x + (rnd() - 0.5) * 40, y: start.y, z, vx: (rnd() - 0.5) * 40, vy, target: target.y,
+      kind: opts.kind || pickKind(), hue: opts.pal || pickPal(), size: opts.size || 1, trail: 0 });
+    Music.sfxLaunch();
+  }
+  function ambientRocket() {
+    const m = mode;
+    launch(W * (0.15 + rnd() * 0.7), H * (0.1 + rnd() * 0.26),
+      m.far ? { z: FOCAL * (1.25 + rnd() * 0.5), size: m.size } : { size: m.size * (0.85 + rnd() * 0.3) });
+  }
+
+  /** A round "shell" of particles flying outward in every direction (a classic peony). */
+  function shellInto(list, x, y, z, speed, hue, spread, extra = {}) {
+    for (let i = 0; i < Math.round(64 * quality); i++) {
+      const u = rnd() * 2 - 1, th = rnd() * 6.283, s = Math.sqrt(1 - u * u), v = speed * (1 - spread + rnd() * spread);
+      list.push({ x, y, z, vx: s * Math.cos(th) * v, vy: s * Math.sin(th) * v, vz: u * v, life: 1.5 + rnd() * 0.9, hue: hue(), size: 1.6, drag: 1.4, grav: 170, ...extra });
+    }
+  }
+  /** A glowing ring in a randomly tilted 3D plane. */
+  function ringInto(list, x, y, z, speed, hue) {
+    let nx = rnd() - 0.5, ny = rnd() - 0.5, nz = rnd() - 0.5; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    let ux = ny, uy = -nx, uz = 0; const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul;   // u = n × z-axis
+    const wx = ny * uz - nz * uy, wy = nz * ux - nx * uz, wz = nx * uy - ny * ux;                 // w = n × u
+    const n = Math.round(46 * quality);
+    for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, c = Math.cos(a), s = Math.sin(a), v = speed * 0.92;
+      list.push({ x, y, z, vx: (ux * c + wx * s) * v, vy: (uy * c + wy * s) * v, vz: (uz * c + wz * s) * v, life: 1.7 + rnd() * 0.4, hue: hue(), size: 1.7, drag: 1.5, grav: 120 }); }
+  }
+
+  /** The explosion: creates sparks of the chosen shape and colour. */
+  function explode(r, hue, sizeMul = 1, silent = false) {
+    hue = hue || r.hue;
+    const k = FOCAL / r.z, R = (105 + rnd() * 90) * r.size * sizeMul / k, { x, y, z, kind } = r;
+    if (!silent) Music.sfxBoom(FOCAL / r.z);
+    const l = [];
+    if (kind === 'peony') { shellInto(l, x, y, z, R, hue, 0.12); shellInto(l, x, y, z, R * 0.5, hue, 0.6); }
+    else if (kind === 'ring') ringInto(l, x, y, z, R, hue);
+    else if (kind === 'willow') shellInto(l, x, y, z, R * 0.85, () => 44 + (rnd() * 10 | 0), 0.2, { life: 3.2 + rnd() * 1.2, drag: 0.9, grav: 300, size: 1.3 });
+    else if (kind === 'heart') {
+      for (let i = 0; i < 110; i++) {   // points along a heart curve → the burst grows into a heart shape
+        const a = (i / 110) * 6.283, hx = 16 * Math.pow(Math.sin(a), 3), hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a), v = R * 0.075;
+        l.push({ x, y, z, vx: hx * v + (rnd() - .5) * 14, vy: hy * v + (rnd() - .5) * 14, vz: (rnd() - .5) * 30, life: 2.4 + rnd() * 0.4, hue: rnd() < .15 ? -1 : 340 + (rnd() * 15 | 0), size: 1.7, drag: 1.6, grav: 70 });
+      }
+      setTimeout(() => Music.sfxCrackle(), 500);
+    }
+    else if (kind === 'crackle') shellInto(l, x, y, z, R * 0.8, () => (rnd() < .5 ? -1 : 48), 0.3, { crackle: true, life: 1.6 + rnd() * 0.5 });
+    else if (kind === 'double') {   // two colours, one after the other
+      shellInto(l, x, y, z, R, hue, 0.12);
+      const h2 = pickPal();
+      setTimeout(() => { const l2 = []; shellInto(l2, x, y, z, R * 0.55, h2, 0.1); for (const p of l2) spark(p); Music.sfxBoom(0.7); }, 260);
+    }
+    for (const p of l) spark(p);
+  }
+
+  /* ---- confetti, hearts, balloons ---- */
+  function confettiBurst(sx, sy, n = 60) {
+    for (let i = 0; i < n * quality; i++) { const z = FOCAL * (0.8 + rnd() * 0.6), w = screenToWorld(sx, sy, z), a = rnd() * 6.283, sp = 200 + rnd() * 380;
+      confetti.push({ x: w.x, y: w.y, z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp + 260, vz: (rnd() - .5) * 120, rot: rnd() * 6.28, vr: (rnd() - .5) * 12, flip: rnd() * 6.28, vf: 4 + rnd() * 8, w: 7 + rnd() * 6, h: 10 + rnd() * 7, c: (rnd() * CONF.length) | 0, p: rnd() * 6.28, life: 4.5 + rnd() * 2 }); }
+    trim(confetti, BUDGET.confetti);
+  }
+  function rain(n = 120) {
+    for (let i = 0; i < n * quality; i++) { const z = FOCAL * (0.85 + rnd() * 0.7), k = FOCAL / z;
+      confetti.push({ x: (rnd() * W - cx) / k, y: -(rnd() * 220 + 20) - cy / k, z, vx: (rnd() - .5) * 60, vy: 40 + rnd() * 120, vz: 0, rot: rnd() * 6.28, vr: (rnd() - .5) * 10, flip: rnd() * 6.28, vf: 3 + rnd() * 7, w: 7 + rnd() * 6, h: 10 + rnd() * 7, c: (rnd() * CONF.length) | 0, p: rnd() * 6.28, life: 8 + rnd() * 3 }); }
+    trim(confetti, BUDGET.confetti);
+  }
+  const trim = (arr, max) => { if (arr.length > max) arr.splice(0, arr.length - max); };
+  function heartBurst(sx, sy, n = 8) {
+    for (let i = 0; i < n; i++) { const z = FOCAL * (0.8 + rnd() * 0.5), w = screenToWorld(sx, sy, z), a = rnd() * 6.283, sp = 60 + rnd() * 220;
+      hearts.push({ x: w.x, y: w.y, z, vx: Math.cos(a) * sp, vy: Math.abs(Math.sin(a)) * sp + 120, vz: 0, size: 12 + rnd() * 14, life: 2.2 + rnd() * 1.2, max: 3.4, sway: rnd() * 6.28, idx: (rnd() * HEARTS.length) | 0, rot: (rnd() - .5) * 0.6 }); }
+  }
+  function heartFloat() {
+    const z = FOCAL * (0.9 + rnd() * 0.6), k = FOCAL / z, vy = 50 + rnd() * 45;
+    hearts.push({ x: (rnd() * W - cx) / k, y: -cy / k - 30, z, vx: 0, vy, vz: 0, size: 10 + rnd() * 16, life: (H / k + 120) / vy, max: (H / k + 120) / vy, sway: rnd() * 6.28, idx: (rnd() * HEARTS.length) | 0, rot: 0, floating: true });
+  }
+  function balloon() {
+    const z = FOCAL * (1 + rnd() * 0.6), k = FOCAL / z, vy = 26 + rnd() * 22;
+    balloons.push({ x: (rnd() * W - cx) / k, y: -cy / k - 90, z, vy, size: 26 + rnd() * 22, life: (H / k + 260) / vy, max: (H / k + 260) / vy, sway: rnd() * 6.28, idx: (rnd() * BALLOONS.length) | 0 });
+  }
+
+  /* ---- per-frame simulation ---- */
+  function spawn(dt) {
+    const m = mode;
+    acc.fw += dt * m.fw * quality; while (acc.fw >= 1) { acc.fw -= 1; ambientRocket(); }
+    acc.balloon += dt * m.balloons; while (acc.balloon >= 1) { acc.balloon -= 1; if (balloons.length < m.maxBalloons) balloon(); }
+    acc.heart += dt * m.hearts; while (acc.heart >= 1) { acc.heart -= 1; if (hearts.length < m.maxHearts) heartFloat(); }
+    acc.rain += dt * m.rain * quality; while (acc.rain >= 1) { acc.rain -= 1; rain(50); }
+  }
+  function update(dt) {
+    for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.vy -= 1000 * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.trail -= dt;
+      if (r.trail <= 0) { r.trail = 0.016; spark({ x: r.x + (rnd() - .5) * 6, y: r.y, z: r.z, vx: (rnd() - .5) * 30, vy: -60 - rnd() * 40, life: 0.3 + rnd() * 0.25, hue: 46, size: 1.1, drag: 1, grav: 200 }); }
+      if (r.vy < 120 || r.y >= r.target) { explode(r); rockets.splice(i, 1); } }
+    for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i], dr = Math.exp(-p.drag * dt);
+      if (p.life <= 0) { sparks.splice(i, 1); continue; }
+      p.vx *= dr; p.vy = p.vy * dr - p.grav * dt; p.vz *= dr; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.life -= dt;
+      if (p.crackle && p.life < p.max * 0.5 && rnd() < 0.1) {   // "crackle" shells pop into tiny white flashes
+        p.crackle = false;
+        for (let j = 0; j < 3; j++) spark({ x: p.x, y: p.y, z: p.z, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, vz: (rnd() - .5) * 80, life: 0.25 + rnd() * 0.2, hue: -1, size: 1.3, drag: 3, grav: 100 });
+      }
+    }
+    for (let i = confetti.length - 1; i >= 0; i--) { const p = confetti[i], dr = Math.exp(-1.4 * dt);
+      p.vy -= 260 * dt; p.vx = p.vx * dr + Math.sin(t * 2.2 + p.p) * 60 * dt; p.vy *= dr; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      p.rot += p.vr * dt; p.flip += p.vf * dt; p.life -= dt;
+      if (p.life <= 0 || p.y < -cy * FOCAL / p.z - 80) confetti.splice(i, 1); }
+    for (let i = hearts.length - 1; i >= 0; i--) { const h = hearts[i]; if (!h.floating) { h.vy *= Math.exp(-1.6 * dt); h.vx *= Math.exp(-1.6 * dt); } h.x += (h.vx + Math.sin(t * 1.6 + h.sway) * 18) * dt; h.y += h.vy * dt; h.life -= dt; if (h.life <= 0) hearts.splice(i, 1); }
+    for (let i = balloons.length - 1; i >= 0; i--) { const b0 = balloons[i]; b0.y += b0.vy * dt; b0.life -= dt; if (b0.life <= 0) balloons.splice(i, 1); }
+  }
+
+  /* ---- drawing ---- */
+  function drawBack() {
+    b.setTransform(dpr, 0, 0, dpr, 0, 0); b.clearRect(0, 0, W, H);
+    b.globalCompositeOperation = 'lighter';
+    // stars (twinkling, with gentle 3D parallax)
+    for (const s of stars) { const sx = s.x * W + camX * 36 * s.d, sy = s.y * H + camY * 24 * s.d, tw = 0.5 + 0.5 * Math.sin(t * s.s + s.p), a = (0.3 + 0.7 * tw) * (0.3 + 0.7 * s.d), r = s.r * (1.2 + tw);
+      b.globalAlpha = a; const sz = s.big ? r * 9 : r * 4.5; b.drawImage(s.big ? CROSS : WHITE, sx - sz / 2, sy - sz / 2, sz, sz); }
+    // rockets
+    b.lineCap = 'round';
+    for (const r of rockets) { proj(r.x, r.y, r.z, B); b.globalAlpha = 1; b.drawImage(WHITE, B.x - 5, B.y - 5, 10, 10); }
+    // sparks
+    for (const p of sparks) {
+      proj(p.x - p.vx * 0.045, p.y - p.vy * 0.045, p.z - p.vz * 0.045, A); proj(p.x, p.y, p.z, B);
+      let a = p.life / p.max; if (a < 0.45) a *= 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 28 + p.tw));
+      const w = Math.max(0.7, p.size * B.k);
+      b.globalAlpha = Math.min(1, a * 1.15); b.strokeStyle = p.hue < 0 ? '#fff' : HUES[p.hue]; b.lineWidth = w;
+      b.beginPath(); b.moveTo(A.x, A.y); b.lineTo(B.x, B.y); b.stroke();
+      const g = 4 * w; b.globalAlpha = a * 0.45; b.drawImage(p.hue < 0 ? WHITE : SPR[(p.hue / 10) | 0], B.x - g, B.y - g, g * 2, g * 2);
+    }
+  }
+  function drawFront(dt) {
+    f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, W, H);
+    f.globalAlpha = 1;
+    // balloons (with swaying strings)
+    for (const bl of balloons) { proj(bl.x, bl.y, bl.z, B); const s = bl.size * B.k, sx = B.x + Math.sin(t * 0.9 + bl.sway) * 10 * B.k, sy = B.y;
+      f.drawImage(BALLOONS[bl.idx], sx - s * 0.73, sy - s, s * 1.46, s * 2.05);
+      f.strokeStyle = 'rgba(255,255,255,.45)'; f.lineWidth = 1; f.beginPath(); f.moveTo(sx, sy + s * 1.05);
+      f.quadraticCurveTo(sx + Math.sin(t * 1.3 + bl.sway) * 6, sy + s * 1.6, sx + Math.sin(t * 1.1 + bl.sway) * 12, sy + s * 2.3); f.stroke(); }
+    // confetti (paper pieces flipping in 3D)
+    for (const p of confetti) { proj(p.x, p.y, p.z, B); const c = CONF[p.c], cf = Math.cos(p.flip), fy = Math.max(0.18, Math.abs(cf));
+      f.save(); f.translate(B.x, B.y); f.rotate(p.rot); f.scale(B.k, B.k * fy); f.fillStyle = cf >= 0 ? c[0] : c[1]; f.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); f.restore(); }
+    // hearts
+    for (const h of hearts) { proj(h.x, h.y, h.z, B); const a = h.floating ? Math.min(1, h.life / 1.2, (h.max - h.life) / 0.8) : Math.min(1, h.life / 1.2), s = h.size * B.k;
+      f.save(); f.translate(B.x, B.y); f.rotate(h.rot + Math.sin(t * 1.5 + h.sway) * 0.15); f.globalAlpha = a; f.drawImage(HEARTS[h.idx], -s, -s, s * 2, s * 2); f.restore(); }
+    // floating golden dust
+    for (const d of dust) { d.y -= d.vy * dt; d.x += Math.sin(t * d.s + d.p) * 10 * dt; if (d.y < -10) { d.y = H + 10; d.x = rnd() * W; }
+      f.globalAlpha = 0.22 + 0.3 * (0.5 + 0.5 * Math.sin(t * 1.3 + d.p)); const r = d.r * 3; f.drawImage(d.g ? GOLD : SPR[3], d.x - r, d.y - r, r * 2, r * 2); }
+    f.globalAlpha = 1;
+  }
+
+  /* ---- main loop ---- */
+  function frame(now) {
+    requestAnimationFrame(frame);
+    let dt = (now - last) / 1000; last = now; if (dt <= 0 || dt > 0.05) return; dt0 = dt; t += dt;
+    frameMs = frameMs * 0.93 + dt * 1000 * 0.07; qTimer += dt;
+    if (qTimer > 2) { qTimer = 0; if (frameMs > 28 && quality > 0.45) quality -= 0.15; else if (frameMs < 15 && quality < 1) quality = Math.min(1, quality + 0.05); }
+    if (IS_TOUCH) { tgtX = Math.sin(t * 0.17) * 0.5; tgtY = Math.cos(t * 0.13) * 0.3; }
+    camX += (tgtX - camX) * Math.min(1, dt * 4); camY += (tgtY - camY) * Math.min(1, dt * 4);
+    spawn(dt); update(dt); drawBack(); drawFront(dt);
+    for (const fn of onFrame) fn(dt, t);
+  }
+
+  /* ---- public API used by the page logic ---- */
+  return {
+    launch, rain, confettiBurst, heartBurst,
+    setMode(name) { mode = MODES[name] || MODES.welcome; },
+    launchAt: (sx, sy) => launch(sx, sy),
+    /** Small golden sparkle burst (used when the card opens) */
+    sparkleBurst(sx, sy) { const w = screenToWorld(sx, sy, FOCAL); explode({ x: w.x, y: w.y, z: FOCAL, kind: 'peony', hue: () => 46 + (rnd() * 8 | 0), size: 0.5 }, null, 1, true); },
+    /** Big finale: many fireworks, confetti rain and hearts */
+    finale() { for (let i = 0; i < 9; i++) setTimeout(() => launch(W * (0.12 + rnd() * 0.76), H * (0.1 + rnd() * 0.32), { size: 1.3 }), i * 280);
+      setTimeout(() => { rain(220); heartBurst(cx, H * 0.55, 14); }, 500); },
+    pointer(nx, ny) { tgtX = nx; tgtY = ny; movedAt = performance.now(); },
+    onFrame(fn) { onFrame.push(fn); },
+    start() { resize(); last = performance.now(); requestAnimationFrame(frame); },
+  };
+})();
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   3D TILT (the title and the card lean toward the mouse / sway on phones)
+   ═══════════════════════════════════════════════════════════════════════════ */
+function makeTilt(el, maxRx, maxRy) {
+  let rx = 0, ry = 0, tx = 0, ty = 0;
+  return {
+    target(nx, ny) { tx = -ny * maxRx; ty = nx * maxRy; },
+    update(dt, t, idle) {
+      if (idle) { tx = Math.sin(t * 0.7) * maxRx * 0.3; ty = Math.cos(t * 0.5) * maxRy * 0.3; }
+      rx += (tx - rx) * Math.min(1, dt * 5); ry += (ty - ry) * Math.min(1, dt * 5);
+      el.style.transform = `rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
+    },
+  };
+}
+const heroTilt = makeTilt($('#heroTilt'), 7, 9);
+const cardTilt = makeTilt($('#cardTilt'), 10, 12);
+FX.onFrame((dt, t) => {
+  const idle = IS_TOUCH || performance.now() - lastMove > 3000;
+  heroTilt.update(dt, t, idle); cardTilt.update(dt, t, idle);
+});
+let lastMove = -1e9;
+addEventListener('pointermove', (e) => {
+  const nx = (e.clientX / innerWidth - 0.5) * 2, ny = (e.clientY / innerHeight - 0.5) * 2;
+  lastMove = performance.now(); FX.pointer(nx * 0.6, ny * 0.6); heroTilt.target(nx * 0.5, ny * 0.5); cardTilt.target(nx, ny);
+}, { passive: true });
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SCENE ("PAGE") NAVIGATION WITH SMOOTH TRANSITIONS
+   ═══════════════════════════════════════════════════════════════════════════ */
+const SCENES = { welcome: $('#scene-welcome'), card: $('#scene-card'), celebration: $('#scene-celebration') };
+SHAYARI.forEach(({ id }) => { SCENES[id] = $(`#scene-${id}`); });
+/** Pages with a photo background hide the sky, so the fireworks are switched off there. */
+const fxModeFor = (el, name) => (el.classList.contains('has-photo') && (el.classList.contains('scene-shayari') || name === 'welcome')) ? 'shayari' : name;
+const welcomeBursts = () => { burst(innerWidth * 0.3, innerHeight * 0.3, 2200); burst(innerWidth * 0.7, innerHeight * 0.25, 2350); burst(innerWidth * 0.5, innerHeight * 0.18, 2700); };
+let current = 'welcome';
+const flash = () => { const el = $('#flash'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); };
+const burst = (sx, sy, ms) => setTimeout(() => FX.launchAt(sx, sy), ms);
+
+for (const el of Object.values(SCENES)) {
+  el.addEventListener('animationend', (e) => { if (e.target === el && e.animationName === 'sceneIn') el.classList.remove('is-animating'); });
+}
+
+function showScene(name) {
+  if (!SCENES[name] || name === current) return;
+  const from = SCENES[current], to = SCENES[name];
+  current = name;
+  try { if (location.hash !== '#' + name) location.hash = name; } catch (e) { /* file:// may block this; that's fine */ }
+  from.classList.remove('is-active'); from.classList.add('is-leaving');
+  setTimeout(() => from.classList.remove('is-leaving', 'is-entering'), 900);
+  to.classList.remove('is-entering', 'is-animating'); void to.offsetWidth;   // restart entrance animations
+  to.classList.add('is-active', 'is-entering', 'is-animating');
+  FX.setMode(fxModeFor(to, name)); flash(); Music.sfxWhoosh();
+  if (name === 'welcome') { resetCard(); welcomeBursts(); }
+  if (name === 'celebration') { setTimeout(() => FX.finale(), 400); setTimeout(() => FX.heartBurst(innerWidth / 2, innerHeight * 0.4, 10), 900); }
+}
+
+// Browser back/forward buttons also move between the pages
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (SCENES[h] && h !== current) showScene(h); });
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PAGE 2 — OPENING THE GREETING CARD
+   ═══════════════════════════════════════════════════════════════════════════ */
+const card = $('#card'), cardHint = $('#cardHint'), cardActions = $('#cardActions');
+let cardOpen = false;
+function openCard() {
+  if (cardOpen || current !== 'card') return;
+  cardOpen = true; Music.start();
+  card.classList.add('open'); card.setAttribute('aria-expanded', 'true');
+  cardHint.classList.add('hide');
+  Music.sfxSparkle();
+  const r = card.getBoundingClientRect();
+  FX.sparkleBurst(r.left, r.top); FX.sparkleBurst(r.right, r.top);
+  setTimeout(() => FX.confettiBurst(r.left + r.width / 2, r.top + r.height / 2, 70), 500);
+  setTimeout(() => cardActions.classList.add('show'), 2400);
+}
+function resetCard() {
+  cardOpen = false; card.classList.remove('open'); card.setAttribute('aria-expanded', 'false');
+  cardHint.classList.remove('hide'); cardActions.classList.remove('show');
+}
+card.addEventListener('click', openCard);
+card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(); } });
+
+/** Picks the card layout: sideways (wide screens) or upward (portrait phones) and sizes it to fit. */
+function sizeCard() {
+  const vw = innerWidth, vh = innerHeight;
+  const sideways = vw > vh || ((vw - 48) / 2 >= 290 && vh >= 640);
+  document.body.classList.toggle('card-vertical', !sideways);
+  let pw, ph;
+  if (sideways) { pw = Math.min(335, (vw - 40) / 2, (vh - 190) / 1.4); ph = pw * 1.4; }
+  else { ph = Math.min((vh - 165) / 2.25, 330, (vw - 28) * 0.95); pw = Math.min(vw - 28, ph * 1.25, 380); }
+  const root = document.documentElement.style;
+  root.setProperty('--pw', `${Math.max(120, pw).toFixed(1)}px`);
+  root.setProperty('--ph', `${Math.max(160, ph).toFixed(1)}px`);
+  root.setProperty('--msg-h', sideways ? '1' : '1.25');     // portrait phones: message page = 1.25 × photo page height
+  root.setProperty('--open-shift', sideways ? '.5' : '.375');   // keeps the opened card perfectly centred
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   BUTTONS, TAPS & THE "MAKE A WISH" FINALE
+   ═══════════════════════════════════════════════════════════════════════════ */
+// Any button with data-go="…" opens that page (home → shayari pages → card → celebration)
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  if (b.id === 'openSurpriseBtn') Music.start();
+  showScene(b.dataset.go);
+});
+$('#replayBtn').addEventListener('click', () => { resetCard(); showScene('welcome'); });
+$('#musicBtn').addEventListener('click', () => Music.toggle());
+
+const wishToast = $('#wishToast'); let wishTimer;
+$('#wishBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  FX.finale();
+  const r = e.currentTarget.getBoundingClientRect();
+  FX.confettiBurst(r.left + r.width / 2, r.top, 80); FX.heartBurst(r.left + r.width / 2, r.top - 20, 10);
+  Music.sfxSparkle();
+  wishToast.textContent = fill(CONFIG.wishText); wishToast.classList.add('show'); $('.scene-celebration').classList.add('wishing');
+  clearTimeout(wishTimer); wishTimer = setTimeout(() => { wishToast.classList.remove('show'); $('.scene-celebration').classList.remove('wishing'); }, 3800);
+});
+
+// Tap anywhere on the sky → launch a firework right there (and hearts on the celebration page)
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button, .card, a, .glass')) return;
+  FX.launchAt(e.clientX, e.clientY);
+  if (current === 'celebration' && rnd() < 0.6) FX.heartBurst(e.clientX, e.clientY, 3);
+}, { passive: true });
+
+// Pause music while the tab is hidden, resume when it comes back
+document.addEventListener('visibilitychange', () => { if (document.hidden) Music.pause(); else Music.resume(); });
+
+addEventListener('resize', sizeCard);
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   START THE WEBSITE
+   ═══════════════════════════════════════════════════════════════════════════ */
+sizeCard();
+FX.start();
+(function boot() {
+  // Open directly on a page if the link contains #shayari-2, #card or #celebration
+  const h = location.hash.slice(1);
+  if (SCENES[h] && h !== 'welcome') {
+    SCENES.welcome.classList.remove('is-active'); current = h; SCENES[h].classList.add('is-active', 'is-entering', 'is-animating'); FX.setMode(fxModeFor(SCENES[h], h));
+    return;
+  }
+  // Wait (max 1.5 s) for the fonts, then play the welcome animation
+  let started = false;
+  const begin = () => { if (started) return; started = true; SCENES.welcome.classList.add('is-entering', 'is-animating'); welcomeBursts(); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(begin);
+  setTimeout(begin, 1500);
+})();
+</script>
+</body>
+</html>
